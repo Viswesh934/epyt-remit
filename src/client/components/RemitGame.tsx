@@ -542,7 +542,7 @@ export const RemitGame = () => {
   );
 
   return (
-    <div className="h-dvh w-full bg-[#070709] text-zinc-100 flex flex-col overflow-hidden select-none">
+    <div className="h-full w-full bg-[#070709] text-zinc-100 flex flex-col overflow-hidden select-none">
       {/* Arcade Cabinet Frame */}
       <div className="flex-1 min-h-0 w-full max-w-xl md:max-w-3xl mx-auto flex flex-col sm:border-x-2 border-zinc-800 bg-[#0d0d10]">
         {/* Top Cabinet Header */}
