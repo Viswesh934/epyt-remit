@@ -41,6 +41,16 @@ const HelpIcon = () => (
   </svg>
 );
 
+const ClockIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-zinc-400" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-13a.75.75 0 0 0-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 0 0 0-1.5h-3.25V5Z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
+
 const RemitWordmark = ({ className = '' }: { className?: string }) => (
   <span className={`inline-flex items-baseline font-mono font-black tracking-[0.22em] ${className}`}>
     <span>R</span>
@@ -298,14 +308,12 @@ export const RemitGame = () => {
   const switchMode = (nextMode: GameMode) => {
     if (nextMode === mode) return;
     setMode(nextMode);
-    if (status === 'playing') {
-      startRound(nextMode, isDaily);
-    } else {
-      setStatus('ready');
-      setBuffer('');
-      setBlocks([]);
-      setTimeLeftMs(ROUND_DURATION_MS);
-    }
+    setOverlay('none');
+    setStatus('ready');
+    setBuffer('');
+    setBlocks([]);
+    blocksRef.current = [];
+    setTimeLeftMs(ROUND_DURATION_MS);
   };
 
   return (
@@ -316,17 +324,39 @@ export const RemitGame = () => {
         <header className="shrink-0 h-11 px-3 border-b-2 border-zinc-800 flex items-center justify-between bg-[#121216]">
           <div className="flex items-center gap-2.5">
             <RemitWordmark className="text-base text-zinc-100" />
-            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
-              / {mode}
-            </span>
             {isDaily && (
               <span className="hidden sm:inline-block text-[10px] font-mono text-zinc-500">
-                · {getUtcDateKey()}
+                {getUtcDateKey()}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
+            <div className="flex rounded bg-[#09090b] p-0.5 border border-zinc-800 font-mono text-[11px] font-bold">
+              <button
+                type="button"
+                onClick={() => switchMode('classic')}
+                className={`px-2 py-1 rounded-sm uppercase cursor-pointer transition-colors ${
+                  mode === 'classic'
+                    ? 'bg-zinc-100 text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Classic
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('math')}
+                className={`px-2 py-1 rounded-sm uppercase cursor-pointer transition-colors ${
+                  mode === 'math'
+                    ? 'bg-zinc-100 text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Math
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setOverlay(overlay === 'settings' ? 'none' : 'settings')}
@@ -349,24 +379,32 @@ export const RemitGame = () => {
         </header>
 
         {/* Arcade Scoreboard HUD */}
-        <div className="shrink-0 h-10 px-4 border-b-2 border-zinc-800 flex items-center justify-between bg-[#09090b] font-mono text-xs tracking-wider uppercase">
-          <div className="flex items-center gap-2 text-zinc-400">
-            <span>TIME</span>
-            <span className="text-base font-bold text-zinc-100 tabular-nums">
-              {formatTime(timeLeftMs)}
-            </span>
+        <div className="shrink-0 bg-[#09090b] border-b-2 border-zinc-800">
+          <div className="h-10 px-4 flex items-center justify-between font-mono text-xs tracking-wider uppercase">
+            <div className="flex items-center gap-1.5">
+              <ClockIcon />
+              <span className="text-base font-bold text-zinc-100 tabular-nums">
+                {formatTime(timeLeftMs)}
+              </span>
+            </div>
+            <div className="hidden sm:flex items-center gap-1.5 text-zinc-500">
+              <span>BEST</span>
+              <span className="text-sm font-bold text-zinc-300 tabular-nums">
+                {bestScore[mode]}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-zinc-400">
+              <span>SCORE</span>
+              <span className="text-base font-bold text-emerald-400 tabular-nums">
+                {stats.score}
+              </span>
+            </div>
           </div>
-          <div className="hidden sm:flex items-center gap-1.5 text-zinc-500">
-            <span>BEST</span>
-            <span className="text-sm font-bold text-zinc-300 tabular-nums">
-              {bestScore[mode]}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-zinc-400">
-            <span>SCORE</span>
-            <span className="text-base font-bold text-emerald-400 tabular-nums">
-              {stats.score}
-            </span>
+          <div className="h-[2px] w-full bg-zinc-900">
+            <div
+              className="h-full bg-emerald-500/70 transition-[width] duration-100 ease-linear"
+              style={{ width: `${Math.max(0, Math.min(100, (timeLeftMs / ROUND_DURATION_MS) * 100))}%` }}
+            />
           </div>
         </div>
 
@@ -432,36 +470,6 @@ export const RemitGame = () => {
                         {mode === 'classic' ? 'TYPE: REMIT' : 'TYPE: 42'}
                       </div>
                     </div>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
-                    Select Mode
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => switchMode('classic')}
-                      className={`py-1.5 rounded font-mono text-xs font-bold uppercase border border-b-[3px] active:translate-y-[1px] cursor-pointer ${
-                        mode === 'classic'
-                          ? 'bg-zinc-100 text-zinc-950 border-zinc-300 border-b-zinc-500'
-                          : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
-                      }`}
-                    >
-                      Classic
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => switchMode('math')}
-                      className={`py-1.5 rounded font-mono text-xs font-bold uppercase border border-b-[3px] active:translate-y-[1px] cursor-pointer ${
-                        mode === 'math'
-                          ? 'bg-zinc-100 text-zinc-950 border-zinc-300 border-b-zinc-500'
-                          : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
-                      }`}
-                    >
-                      Math
-                    </button>
                   </div>
                 </div>
 
