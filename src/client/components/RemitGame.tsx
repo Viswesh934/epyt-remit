@@ -1,11 +1,35 @@
-import { context } from '@devvit/web/client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDailyChallenge, WEEKLY_SCHEDULE } from '../../shared/daily';
 import { generatePrompt, reverseString } from '../../shared/generator';
 import { createPrng, getDailySeed } from '../../shared/prng';
-import type { Block, GameMode, GameStatus, RunStats } from '../../shared/types';
+import type { Block, DailyModifierId, GameMode, GameStatus, RunStats } from '../../shared/types';
 import { soundEngine } from '../audio/sound';
 import { VirtualKeyboard } from './VirtualKeyboard';
+
+const getModifierExamples = (
+  mode: GameMode,
+  modifier: DailyModifierId
+): [string, string, string, string] => {
+  if (mode === 'math') return ['7 + 5 →', '12', '← 8 × 3', '42'];
+  if (mode === 'classic') return ['MUSIC →', 'MUSIC', '← TIMER', 'REMIT'];
+  switch (modifier) {
+    case 'number_crunch':
+      return ['7 + 5 →', '12', '← 8 × 3', '42'];
+    case 'missing_pieces':
+      return ['M_SIC →', 'MUSIC', '← T_MER', 'REMIT'];
+    case 'false_friends':
+      return ['LIVE →', 'LIVE', '← STOP', 'POTS'];
+    case 'double_trouble':
+      return ['ORBIT →', 'ORBIT', '← 8 × 3', '42'];
+    case 'identity_crisis':
+      return ['MUSIC →', 'MUSIC', '⇄ FLIPS', 'REMIT'];
+    case 'overload':
+      return ['CODE →', 'CODE', '← 6 × 7', '24'];
+    case 'brain_flip':
+    default:
+      return ['MUSIC →', 'MUSIC', '← TIMER', 'REMIT'];
+  }
+};
 
 const ROUND_DURATION_MS = 60_000;
 const DISSOLVE_MS = 150;
@@ -69,15 +93,15 @@ const RemitWordmark = ({ className = '' }: { className?: string }) => (
 );
 
 export const RemitGame = () => {
-  const isDevSub = context.subredditName === 'epyt_remit_dev';
-  const [devDayOffset, setDevDayOffset] = useState<number>(0);
+  const [dayOffset, setDayOffset] = useState<number>(0);
   const dailyChallenge = useMemo(() => {
     const base = new Date();
-    if (isDevSub && devDayOffset !== 0) {
-      base.setUTCDate(base.getUTCDate() + devDayOffset);
+    if (dayOffset !== 0) {
+      base.setUTCDate(base.getUTCDate() + dayOffset);
     }
     return getDailyChallenge(base);
-  }, [devDayOffset, isDevSub]);
+  }, [dayOffset]);
+  const isTodayDaily = dayOffset === 0;
   const [mode, setMode] = useState<GameMode>('daily');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showVirtualKeyboard, setShowVirtualKeyboard] = useState(true);
@@ -107,6 +131,11 @@ export const RemitGame = () => {
   const elapsedRef = useRef(0);
   const scoreRef = useRef(0);
   const lastLaneRef = useRef(-1);
+  const bufferRef = useRef('');
+
+  useEffect(() => {
+    bufferRef.current = buffer;
+  }, [buffer]);
 
   const usesAlpha = mode === 'daily' ? dailyChallenge.usesAlpha : mode === 'classic';
   const usesDigits = mode === 'daily' ? dailyChallenge.usesDigits : mode === 'math';
@@ -201,7 +230,9 @@ export const RemitGame = () => {
       }
 
       const pace = Math.min(1, scoreRef.current / 28);
-      const spawnInterval = mode === 'math' ? 2300 - pace * 1050 : 2100 - pace * 1000;
+      const isMixed = usesAlpha && usesDigits;
+      const spawnInterval =
+        mode === 'math' || isMixed ? 2300 - pace * 1050 : 2100 - pace * 1000;
       spawnTimerRef.current += dtMs;
       if (spawnTimerRef.current >= spawnInterval) {
         spawnTimerRef.current = 0;
@@ -211,6 +242,7 @@ export const RemitGame = () => {
       const arenaHeight = arenaRef.current?.clientHeight ?? 420;
       let missedDelta = 0;
       const updated: Block[] = [];
+      const activeBuffer = bufferRef.current;
 
       for (const block of blocksRef.current) {
         if (block.clearing) {
@@ -226,9 +258,13 @@ export const RemitGame = () => {
           continue;
         }
 
+        const isBeingTyped =
+          activeBuffer.length > 0 && block.answer.startsWith(activeBuffer);
+
         if (
           block.flipAtRatio !== undefined &&
           !block.flipped &&
+          !isBeingTyped &&
           nextY >= arenaHeight * block.flipAtRatio
         ) {
           const nextDir = block.direction === 'forward' ? 'reverse' : 'forward';
@@ -259,7 +295,7 @@ export const RemitGame = () => {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [mode, spawnBlock, status]);
+  }, [mode, spawnBlock, status, usesAlpha, usesDigits]);
 
   const applyInputBuffer = useCallback(
     (nextBuffer: string) => {
@@ -330,7 +366,7 @@ export const RemitGame = () => {
         return;
       }
       if (status !== 'playing') {
-        if (e.key === 'Enter' && status === 'ready') {
+        if (e.key === 'Enter') {
           startRound();
         }
         return;
@@ -377,6 +413,10 @@ export const RemitGame = () => {
   const hasDeadBuffer = status === 'playing' && buffer.length > 0 && !hasTargetMatch;
   const totalSeen = stats.score + stats.missed;
   const accuracyPct = totalSeen > 0 ? Math.round((stats.score / totalSeen) * 100) : 100;
+  const [ex1Prompt, ex1Ans, ex2Prompt, ex2Ans] = getModifierExamples(
+    mode,
+    dailyChallenge.modifier
+  );
 
   return (
     <div className="h-dvh w-full bg-[#070709] text-zinc-100 flex flex-col overflow-hidden select-none">
@@ -499,7 +539,7 @@ export const RemitGame = () => {
                   left: `${block.xPercent}%`,
                   transform: `translate3d(-50%, ${block.y}px, 0)`,
                 }}
-                className={`absolute top-0 px-3 py-1.5 rounded-sm border-2 border-b-4 font-mono text-base sm:text-lg font-extrabold tracking-widest whitespace-nowrap transition-shadow ${
+                className={`absolute top-0 px-3 py-1.5 rounded-sm border-2 border-b-4 font-mono text-base sm:text-lg font-extrabold tracking-widest whitespace-nowrap transition-[box-shadow,background-color,border-color,color] duration-200 ${
                   isForward
                     ? 'bg-emerald-950 border-emerald-500 border-b-emerald-800 text-emerald-200'
                     : 'bg-rose-950 border-rose-500 border-b-rose-800 text-rose-200'
@@ -556,16 +596,12 @@ export const RemitGame = () => {
 
                 <div className="font-mono text-[11px] text-zinc-600 space-y-1 pointer-events-none">
                   <div>
-                    <span className="text-emerald-500/70 font-semibold">
-                      {!usesAlpha ? '7 + 5 →' : 'MUSIC →'}
-                    </span>{' '}
-                    <span>{!usesAlpha ? '12' : 'MUSIC'}</span>
+                    <span className="text-emerald-500/70 font-semibold">{ex1Prompt}</span>{' '}
+                    <span>{ex1Ans}</span>
                   </div>
                   <div>
-                    <span className="text-rose-500/70 font-semibold">
-                      {!usesAlpha ? '← 8 × 3' : '← TIMER'}
-                    </span>{' '}
-                    <span>{!usesAlpha ? '42' : 'REMIT'}</span>
+                    <span className="text-rose-500/70 font-semibold">{ex2Prompt}</span>{' '}
+                    <span>{ex2Ans}</span>
                   </div>
                 </div>
               </div>
@@ -741,46 +777,46 @@ export const RemitGame = () => {
                     </button>
                   </div>
 
-                  {isDevSub && (
-                    <div className="border-t border-zinc-800 pt-3 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-zinc-500 uppercase text-[10px]">
-                          Dev Day Preview
-                        </span>
-                        <span className="text-emerald-400 text-[10px]">
-                          +{devDayOffset}d ({dailyChallenge.dayLabel})
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-7 gap-1">
-                        {[0, 1, 2, 3, 4, 5, 6].map((offset) => {
-                          const d = new Date();
-                          d.setUTCDate(d.getUTCDate() + offset);
-                          const info = getDailyChallenge(d);
-                          return (
-                            <button
-                              key={offset}
-                              type="button"
-                              onClick={() => {
-                                setDevDayOffset(offset);
-                                setStatus('ready');
-                                setBuffer('');
-                                setBlocks([]);
-                                blocksRef.current = [];
-                                setTimeLeftMs(ROUND_DURATION_MS);
-                              }}
-                              className={`py-1 text-[10px] border cursor-pointer ${
-                                devDayOffset === offset
-                                  ? 'bg-emerald-500 text-zinc-950 border-emerald-400 font-bold'
-                                  : 'bg-zinc-800 text-zinc-300 border-zinc-700'
-                              }`}
-                            >
-                              {info.dayLabel.slice(0, 2)}
-                            </button>
-                          );
-                        })}
-                      </div>
+                  <div className="border-t border-zinc-800 pt-3 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-zinc-400 uppercase text-[10px]">
+                        Daily Challenge
+                      </span>
+                      <span className="text-[10px] text-emerald-400">
+                        {isTodayDaily ? 'Today (Ranked)' : `${dailyChallenge.dayLabel} (Practice)`}
+                      </span>
                     </div>
-                  )}
+                    <div className="grid grid-cols-7 gap-1">
+                      {[0, 1, 2, 3, 4, 5, 6].map((offset) => {
+                        const d = new Date();
+                        d.setUTCDate(d.getUTCDate() + offset);
+                        const info = getDailyChallenge(d);
+                        return (
+                          <button
+                            key={offset}
+                            type="button"
+                            title={`${info.dayLabel}: ${info.title}`}
+                            onClick={() => {
+                              setDayOffset(offset);
+                              setMode('daily');
+                              setStatus('ready');
+                              setBuffer('');
+                              setBlocks([]);
+                              blocksRef.current = [];
+                              setTimeLeftMs(ROUND_DURATION_MS);
+                            }}
+                            className={`py-1 text-[10px] border cursor-pointer ${
+                              dayOffset === offset
+                                ? 'bg-emerald-500 text-zinc-950 border-emerald-400 font-bold'
+                                : 'bg-zinc-800 text-zinc-300 border-zinc-700 hover:bg-zinc-700'
+                            }`}
+                          >
+                            {info.dayLabel.slice(0, 2)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

@@ -70,8 +70,10 @@ export const VirtualKeyboard = ({
     );
   }
 
+  const isMixed = usesAlpha && usesDigits;
+
   return (
-    <div className="w-full max-w-[460px] mx-auto flex flex-col gap-1.5 select-none touch-manipulation">
+    <div className="w-full max-w-[460px] mx-auto flex flex-col gap-1 select-none touch-manipulation">
       {usesDigits && (
         <div className="flex justify-center gap-1">
           {DIGIT_ROW.map((digit) => (
@@ -83,7 +85,9 @@ export const VirtualKeyboard = ({
                 e.preventDefault();
                 if (!disabled) onChar(digit);
               }}
-              className="flex-1 max-w-[40px] h-8 rounded bg-zinc-800/80 text-zinc-200 border border-zinc-700 border-b-2 border-b-zinc-950 font-mono text-xs font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[1px] transition-transform cursor-pointer disabled:opacity-40"
+              className={`flex-1 max-w-[40px] ${
+                isMixed ? 'h-7 text-xs' : 'h-8 text-xs'
+              } rounded bg-zinc-800/85 text-zinc-200 border border-zinc-600/80 border-b-[3px] border-b-zinc-600 font-mono font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[1px] transition-transform cursor-pointer disabled:opacity-40`}
             >
               {digit}
             </button>
@@ -101,7 +105,9 @@ export const VirtualKeyboard = ({
                 e.preventDefault();
                 if (!disabled) onChar(letter);
               }}
-              className="flex-1 max-w-[40px] h-10 rounded bg-zinc-800 text-zinc-100 border border-zinc-600/90 border-b-[4px] border-b-zinc-600 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer disabled:opacity-40"
+              className={`flex-1 max-w-[40px] ${
+                isMixed ? 'h-9' : 'h-10'
+              } rounded bg-zinc-800 text-zinc-100 border border-zinc-600/90 border-b-[4px] border-b-zinc-600 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer disabled:opacity-40`}
             >
               {letter}
             </button>
@@ -115,7 +121,9 @@ export const VirtualKeyboard = ({
                 e.preventDefault();
                 if (!disabled) onBackspace();
               }}
-              className="px-2.5 h-10 rounded bg-zinc-800 text-zinc-300 border border-zinc-600/80 border-b-[4px] border-b-zinc-600 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer disabled:opacity-40"
+              className={`px-2.5 ${
+                isMixed ? 'h-9' : 'h-10'
+              } rounded bg-zinc-800 text-zinc-300 border border-zinc-600/80 border-b-[4px] border-b-zinc-600 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer disabled:opacity-40`}
             >
               ⌫
             </button>
