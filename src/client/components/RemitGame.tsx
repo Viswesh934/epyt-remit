@@ -391,7 +391,7 @@ export const RemitGame = () => {
                 onClick={() => switchMode('daily')}
                 className={`px-2 py-1 rounded-sm uppercase cursor-pointer transition-colors ${
                   mode === 'daily'
-                    ? 'bg-emerald-500 text-zinc-950'
+                    ? 'bg-zinc-100 text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -538,9 +538,11 @@ export const RemitGame = () => {
                   type="button"
                   aria-label="Play"
                   onClick={() => startRound(mode)}
-                  className="w-24 h-20 flex items-center justify-center rounded-xl bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer shadow-lg shadow-emerald-950/50"
+                  className="group relative w-28 h-20 rounded-xl bg-zinc-900 border-2 border-zinc-700 border-b-[6px] border-b-zinc-950 p-1.5 hover:border-emerald-500/70 active:translate-y-[3px] active:border-b-[3px] transition-all cursor-pointer shadow-lg shadow-black/60"
                 >
-                  <PlayIcon />
+                  <div className="w-full h-full rounded-lg bg-zinc-800 border border-zinc-600/70 group-hover:bg-zinc-750 flex items-center justify-center text-emerald-400 group-hover:text-emerald-300">
+                    <PlayIcon />
+                  </div>
                 </button>
 
                 <div className="font-mono text-[11px] text-zinc-600 space-y-1 pointer-events-none">
