@@ -1,3 +1,4 @@
+import { context } from '@devvit/web/client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDailyChallenge, WEEKLY_SCHEDULE } from '../../shared/daily';
 import { generatePrompt, reverseString } from '../../shared/generator';
@@ -68,14 +69,15 @@ const RemitWordmark = ({ className = '' }: { className?: string }) => (
 );
 
 export const RemitGame = () => {
+  const isDevSub = context.subredditName === 'epyt_remit_dev';
   const [devDayOffset, setDevDayOffset] = useState<number>(0);
   const dailyChallenge = useMemo(() => {
     const base = new Date();
-    if (import.meta.env.DEV && devDayOffset !== 0) {
+    if (isDevSub && devDayOffset !== 0) {
       base.setUTCDate(base.getUTCDate() + devDayOffset);
     }
     return getDailyChallenge(base);
-  }, [devDayOffset]);
+  }, [devDayOffset, isDevSub]);
   const [mode, setMode] = useState<GameMode>('daily');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showVirtualKeyboard, setShowVirtualKeyboard] = useState(true);
@@ -739,7 +741,7 @@ export const RemitGame = () => {
                     </button>
                   </div>
 
-                  {import.meta.env.DEV && (
+                  {isDevSub && (
                     <div className="border-t border-zinc-800 pt-3 space-y-1.5">
                       <div className="flex items-center justify-between">
                         <span className="text-zinc-500 uppercase text-[10px]">
