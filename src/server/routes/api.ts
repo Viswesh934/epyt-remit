@@ -353,27 +353,39 @@ api.get('/leaderboard', async (c) => {
 
 const getEarnedTitles = (body: ShareScoreRequest): string[] => {
   const titles: string[] = [];
-  if (body.dailyRank === 1) titles.push('👑 Daily Leader');
+  if (body.dailyRank === 1) {
+    titles.push('👑 Top of the Sub');
+  } else if (body.dailyRank !== null && body.dailyRank <= 3) {
+    titles.push('🥉 Podium Lurker');
+  }
+
   if (body.streak >= 7) {
-    titles.push(`🔥 ${body.streak}-Day Regular`);
+    titles.push(`📅 ${body.streak}-Day Habit`);
   } else if (body.streak >= 3) {
-    titles.push(`🔥 ${body.streak}-Day Streak`);
+    titles.push(`🔥 ${body.streak}-Day Ritual`);
   }
-  if (body.accuracyPct === 100 && body.score >= 8) {
-    titles.push('🎯 Laser Focus');
-  } else if (body.accuracyPct >= 90 && body.score >= 8) {
-    titles.push('🧠 Calm Mind');
+
+  if (body.accuracyPct === 100 && body.score >= 12) {
+    titles.push('🧊 Zero Hesitation');
+  } else if (body.accuracyPct < 65 && body.score >= 8) {
+    titles.push('🌪️ Chaos Typist');
   }
-  if (body.reverseCleared > body.forwardCleared && body.reverseCleared >= 6) {
-    titles.push('🪞 Mirror Brain');
+
+  if (body.reverseCleared >= body.forwardCleared + 4 && body.reverseCleared >= 8) {
+    titles.push('🙃 Backwards Native');
+  } else if (Math.abs(body.forwardCleared - body.reverseCleared) <= 1 && body.score >= 12) {
+    titles.push('⚖️ Ambidextrous Brain');
   }
-  if (body.score >= 30) {
-    titles.push('⚡ Flow State');
+
+  if (body.score >= 35) {
+    titles.push('⌨️ Keyboard Ghost');
   }
+
   if (titles.length === 0) {
-    titles.push('✨ Daily Challenger');
+    titles.push('🧠 Rewired');
   }
-  return titles.slice(0, 3);
+
+  return titles.slice(0, 2);
 };
 
 api.post('/share', async (c) => {
