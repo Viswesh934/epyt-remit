@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { generatePrompt } from '../../shared/generator';
-import { createPrng, getDailySeed, getUtcDateKey } from '../../shared/prng';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getDailyChallenge } from '../../shared/daily';
+import { generatePrompt, reverseString } from '../../shared/generator';
+import { createPrng, getDailySeed } from '../../shared/prng';
 import type { Block, GameMode, GameStatus, RunStats } from '../../shared/types';
 import { soundEngine } from '../audio/sound';
 import { VirtualKeyboard } from './VirtualKeyboard';
@@ -67,8 +68,8 @@ const RemitWordmark = ({ className = '' }: { className?: string }) => (
 );
 
 export const RemitGame = () => {
-  const [mode, setMode] = useState<GameMode>('classic');
-  const [isDaily, setIsDaily] = useState(true);
+  const dailyChallenge = useMemo(() => getDailyChallenge(), []);
+  const [mode, setMode] = useState<GameMode>('daily');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showVirtualKeyboard, setShowVirtualKeyboard] = useState(true);
   const [status, setStatus] = useState<GameStatus>('ready');
@@ -82,6 +83,7 @@ export const RemitGame = () => {
     missed: 0,
   });
   const [bestScore, setBestScore] = useState<Record<GameMode, number>>({
+    daily: 0,
     classic: 0,
     math: 0,
   });
@@ -89,7 +91,7 @@ export const RemitGame = () => {
 
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const blocksRef = useRef<Block[]>([]);
-  const rngRef = useRef<() => number>(createPrng(getDailySeed('classic')));
+  const rngRef = useRef<() => number>(createPrng(dailyChallenge.seed));
   const nextIndexRef = useRef(0);
   const lastFrameRef = useRef(0);
   const spawnTimerRef = useRef(0);
@@ -97,45 +99,57 @@ export const RemitGame = () => {
   const scoreRef = useRef(0);
   const lastLaneRef = useRef(-1);
 
-  const spawnBlock = useCallback((currentMode: GameMode, currentScore: number) => {
-    const activeCount = blocksRef.current.filter((b) => !b.clearing).length;
-    if (activeCount >= MAX_ACTIVE_BLOCKS) return;
+  const usesAlpha = mode === 'daily' ? dailyChallenge.usesAlpha : mode === 'classic';
+  const usesDigits = mode === 'daily' ? dailyChallenge.usesDigits : mode === 'math';
 
-    const rng = rngRef.current;
-    const prompt = generatePrompt(currentMode, rng, currentScore);
+  const spawnBlock = useCallback(
+    (currentMode: GameMode, currentScore: number) => {
+      const activeCount = blocksRef.current.filter((b) => !b.clearing).length;
+      if (activeCount >= MAX_ACTIVE_BLOCKS) return;
 
-    const lanes = [18, 34, 50, 66, 82];
-    let laneIndex = Math.floor(rng() * lanes.length);
-    if (laneIndex === lastLaneRef.current) {
-      laneIndex = (laneIndex + 1 + Math.floor(rng() * (lanes.length - 1))) % lanes.length;
-    }
-    lastLaneRef.current = laneIndex;
+      const rng = rngRef.current;
+      const prompt = generatePrompt(currentMode, rng, currentScore, dailyChallenge);
 
-    const pace = Math.min(1, currentScore / 28);
-    const baseSpeed = currentMode === 'classic' ? 28 : 25;
-    const speed = baseSpeed + pace * 28 + rng() * 4;
+      const lanes = [18, 34, 50, 66, 82];
+      let laneIndex = Math.floor(rng() * lanes.length);
+      if (laneIndex === lastLaneRef.current) {
+        laneIndex = (laneIndex + 1 + Math.floor(rng() * (lanes.length - 1))) % lanes.length;
+      }
+      lastLaneRef.current = laneIndex;
 
-    const index = nextIndexRef.current;
-    nextIndexRef.current += 1;
+      const pace = Math.min(1, currentScore / 28);
+      const baseSpeed = currentMode === 'math' ? 25 : 28;
+      const speed = baseSpeed + pace * 28 + rng() * 4;
 
-    const newBlock: Block = {
-      id: `b-${index}`,
-      index,
-      content: prompt.content,
-      answer: prompt.answer,
-      direction: prompt.direction,
-      xPercent: lanes[laneIndex] ?? 50,
-      y: -44,
-      speed,
-      clearing: false,
-    };
+      const index = nextIndexRef.current;
+      nextIndexRef.current += 1;
 
-    blocksRef.current = [...blocksRef.current, newBlock];
-  }, []);
+      const newBlock: Block = {
+        id: `b-${index}`,
+        index,
+        content: prompt.content,
+        rawAnswer: prompt.rawAnswer,
+        answer: prompt.answer,
+        direction: prompt.direction,
+        xPercent: lanes[laneIndex] ?? 50,
+        y: -44,
+        speed,
+        clearing: false,
+        flipAtRatio: prompt.flipAtRatio,
+        flipped: false,
+      };
+
+      blocksRef.current = [...blocksRef.current, newBlock];
+    },
+    [dailyChallenge]
+  );
 
   const startRound = useCallback(
-    (targetMode: GameMode = mode, daily: boolean = isDaily) => {
-      const seed = daily ? getDailySeed(targetMode) : Math.floor(Math.random() * 2 ** 31);
+    (targetMode: GameMode = mode) => {
+      const seed =
+        targetMode === 'daily'
+          ? dailyChallenge.seed
+          : Math.floor(Math.random() * 2 ** 31) || getDailySeed(targetMode);
       rngRef.current = createPrng(seed);
       blocksRef.current = [];
       nextIndexRef.current = 0;
@@ -153,7 +167,7 @@ export const RemitGame = () => {
       lastFrameRef.current = performance.now();
       setStatus('playing');
     },
-    [isDaily, mode, spawnBlock]
+    [dailyChallenge.seed, mode, spawnBlock]
   );
 
   useEffect(() => {
@@ -178,7 +192,7 @@ export const RemitGame = () => {
       }
 
       const pace = Math.min(1, scoreRef.current / 28);
-      const spawnInterval = mode === 'classic' ? 2100 - pace * 1000 : 2300 - pace * 1050;
+      const spawnInterval = mode === 'math' ? 2300 - pace * 1050 : 2100 - pace * 1000;
       spawnTimerRef.current += dtMs;
       if (spawnTimerRef.current >= spawnInterval) {
         spawnTimerRef.current = 0;
@@ -202,6 +216,25 @@ export const RemitGame = () => {
           missedDelta += 1;
           continue;
         }
+
+        if (
+          block.flipAtRatio !== undefined &&
+          !block.flipped &&
+          nextY >= arenaHeight * block.flipAtRatio
+        ) {
+          const nextDir = block.direction === 'forward' ? 'reverse' : 'forward';
+          const nextAnswer =
+            nextDir === 'forward' ? block.rawAnswer : reverseString(block.rawAnswer);
+          updated.push({
+            ...block,
+            y: nextY,
+            direction: nextDir,
+            answer: nextAnswer,
+            flipped: true,
+          });
+          continue;
+        }
+
         updated.push({ ...block, y: nextY });
       }
 
@@ -261,12 +294,12 @@ export const RemitGame = () => {
   const handleChar = useCallback(
     (char: string) => {
       if (status !== 'playing') return;
-      const maxLen = mode === 'math' ? 3 : 10;
+      const maxLen = usesAlpha ? 10 : 3;
       if (buffer.length >= maxLen) return;
       soundEngine.playKeyTap();
       applyInputBuffer(buffer + char.toUpperCase());
     },
-    [applyInputBuffer, buffer, mode, status]
+    [applyInputBuffer, buffer, status, usesAlpha]
   );
 
   const handleBackspace = useCallback(() => {
@@ -305,10 +338,10 @@ export const RemitGame = () => {
         return;
       }
 
-      if (mode === 'classic' && /^[a-zA-Z]$/.test(e.key)) {
+      if (usesAlpha && /^[a-zA-Z]$/.test(e.key)) {
         e.preventDefault();
         handleChar(e.key.toUpperCase());
-      } else if (mode === 'math' && /^[0-9]$/.test(e.key)) {
+      } else if (usesDigits && /^[0-9]$/.test(e.key)) {
         e.preventDefault();
         handleChar(e.key);
       }
@@ -316,7 +349,7 @@ export const RemitGame = () => {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleBackspace, handleChar, handleClear, mode, overlay, startRound, status]);
+  }, [handleBackspace, handleChar, handleClear, overlay, startRound, status, usesAlpha, usesDigits]);
 
   const switchMode = (nextMode: GameMode) => {
     if (nextMode === mode) return;
@@ -342,17 +375,28 @@ export const RemitGame = () => {
       <div className="flex-1 min-h-0 w-full max-w-xl mx-auto flex flex-col border-x-2 border-zinc-800 bg-[#0d0d10]">
         {/* Top Cabinet Header */}
         <header className="shrink-0 h-11 px-3 border-b-2 border-zinc-800 flex items-center justify-between bg-[#121216]">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <RemitWordmark className="text-base text-zinc-100" />
-            {isDaily && (
+            {mode === 'daily' && (
               <span className="hidden sm:inline-block text-[10px] font-mono text-zinc-500">
-                {getUtcDateKey()}
+                #{String(dailyChallenge.dayNumber).padStart(3, '0')}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex rounded bg-[#09090b] p-0.5 border border-zinc-800 font-mono text-[11px] font-bold">
+          <div className="flex items-center gap-1.5">
+            <div className="flex rounded bg-[#09090b] p-0.5 border border-zinc-800 font-mono text-[10px] sm:text-[11px] font-bold">
+              <button
+                type="button"
+                onClick={() => switchMode('daily')}
+                className={`px-2 py-1 rounded-sm uppercase cursor-pointer transition-colors ${
+                  mode === 'daily'
+                    ? 'bg-emerald-500 text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Daily
+              </button>
               <button
                 type="button"
                 onClick={() => switchMode('classic')}
@@ -407,11 +451,10 @@ export const RemitGame = () => {
                 {formatTime(timeLeftMs)}
               </span>
             </div>
-            <div className="hidden sm:flex items-center gap-1.5 text-zinc-500">
-              <span>BEST</span>
-              <span className="text-sm font-bold text-zinc-300 tabular-nums">
-                {bestScore[mode]}
-              </span>
+            <div className="text-[11px] font-mono text-zinc-500">
+              {mode === 'daily'
+                ? `${dailyChallenge.dayLabel} · ${dailyChallenge.title}`
+                : `BEST ${bestScore[mode]}`}
             </div>
             <div className="flex items-center gap-2 text-zinc-400">
               <span>SCORE</span>
@@ -467,20 +510,34 @@ export const RemitGame = () => {
           {/* Blended Calm Start State */}
           {status === 'ready' && overlay === 'none' && (
             <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-              <div className="max-w-xs flex flex-col items-center space-y-6">
+              <div className="max-w-xs flex flex-col items-center space-y-5">
                 <div className="space-y-1.5 pointer-events-none">
                   <h1 className="text-4xl text-zinc-500/80">
                     <RemitWordmark />
                   </h1>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-600">
-                    Think forward. Type backward.
-                  </p>
+                  {mode === 'daily' ? (
+                    <div className="space-y-1">
+                      <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-zinc-400">
+                        #{String(dailyChallenge.dayNumber).padStart(3, '0')} · {dailyChallenge.title}
+                      </p>
+                      <p className="font-mono text-[11px] text-zinc-500">
+                        {dailyChallenge.subtitle}
+                        {dailyChallenge.modifier !== 'number_crunch'
+                          ? ` · ${dailyChallenge.themeLabel}`
+                          : ''}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-600">
+                      Think forward. Type backward.
+                    </p>
+                  )}
                 </div>
 
                 <button
                   type="button"
                   aria-label="Play"
-                  onClick={() => startRound(mode, isDaily)}
+                  onClick={() => startRound(mode)}
                   className="w-24 h-20 flex items-center justify-center rounded-xl bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer shadow-lg shadow-emerald-950/50"
                 >
                   <PlayIcon />
@@ -489,15 +546,15 @@ export const RemitGame = () => {
                 <div className="font-mono text-[11px] text-zinc-600 space-y-1 pointer-events-none">
                   <div>
                     <span className="text-emerald-500/70 font-semibold">
-                      {mode === 'classic' ? 'MUSIC →' : '7 + 5 →'}
+                      {!usesAlpha ? '7 + 5 →' : 'MUSIC →'}
                     </span>{' '}
-                    <span>{mode === 'classic' ? 'MUSIC' : '12'}</span>
+                    <span>{!usesAlpha ? '12' : 'MUSIC'}</span>
                   </div>
                   <div>
                     <span className="text-rose-500/70 font-semibold">
-                      {mode === 'classic' ? '← TIMER' : '← 8 × 3'}
+                      {!usesAlpha ? '← 8 × 3' : '← TIMER'}
                     </span>{' '}
-                    <span>{mode === 'classic' ? 'REMIT' : '42'}</span>
+                    <span>{!usesAlpha ? '42' : 'REMIT'}</span>
                   </div>
                 </div>
               </div>
@@ -510,7 +567,9 @@ export const RemitGame = () => {
               <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 text-center space-y-4">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-400">
-                    Run Complete
+                    {mode === 'daily'
+                      ? `REMIT #${String(dailyChallenge.dayNumber).padStart(3, '0')} · ${dailyChallenge.title}`
+                      : 'Run Complete'}
                   </p>
                   <div className="font-mono text-5xl font-black text-zinc-100 mt-1 tabular-nums">
                     {stats.score}
@@ -535,7 +594,7 @@ export const RemitGame = () => {
                 <div className="space-y-2">
                   <button
                     type="button"
-                    onClick={() => startRound(mode, isDaily)}
+                    onClick={() => startRound(mode)}
                     className="w-full py-2.5 bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
                   >
                     Play Again
@@ -587,9 +646,11 @@ export const RemitGame = () => {
                   <li>
                     <span className="text-rose-400 font-bold">RED (←)</span>: Type backward.
                   </li>
+                  <li>
+                    <span className="text-zinc-100 font-bold">DAILY</span>: New rule modifier & theme every UTC day.
+                  </li>
                   <li>Matches clear automatically—no Enter key needed.</li>
                   <li>Missed blocks vanish with zero penalty.</li>
-                  <li>60 seconds on the clock.</li>
                 </ul>
               </div>
             </div>
@@ -618,49 +679,6 @@ export const RemitGame = () => {
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-zinc-400 uppercase">Mode</span>
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        onClick={() => switchMode('classic')}
-                        className={`px-2.5 py-1 border cursor-pointer ${
-                          mode === 'classic'
-                            ? 'bg-zinc-100 text-zinc-950 border-zinc-200 font-bold'
-                            : 'bg-zinc-800 text-zinc-300 border-zinc-700'
-                        }`}
-                      >
-                        CLASSIC
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => switchMode('math')}
-                        className={`px-2.5 py-1 border cursor-pointer ${
-                          mode === 'math'
-                            ? 'bg-zinc-100 text-zinc-950 border-zinc-200 font-bold'
-                            : 'bg-zinc-800 text-zinc-300 border-zinc-700'
-                        }`}
-                      >
-                        MATH
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-zinc-400 uppercase">Seed</span>
-                    <button
-                      type="button"
-                      onClick={() => setIsDaily((prev) => !prev)}
-                      className={`px-2.5 py-1 border cursor-pointer ${
-                        isDaily
-                          ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
-                          : 'bg-zinc-800 text-zinc-300 border-zinc-700'
-                      }`}
-                    >
-                      {isDaily ? 'DAILY (UTC)' : 'RANDOM'}
-                    </button>
-                  </div>
-
                   <div className="flex items-center justify-between">
                     <span className="text-zinc-400 uppercase">Sound</span>
                     <button
@@ -732,7 +750,8 @@ export const RemitGame = () => {
 
           {showVirtualKeyboard && (
             <VirtualKeyboard
-              mode={mode}
+              usesAlpha={usesAlpha}
+              usesDigits={usesDigits}
               disabled={status !== 'playing'}
               onChar={handleChar}
               onBackspace={handleBackspace}

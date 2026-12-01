@@ -1,13 +1,16 @@
-import type { Direction, GameMode } from './types';
+import { THEMED_WORDS } from './daily';
+import type { DailyChallenge, Direction, GameMode } from './types';
 import { getWordsInLengthRange } from './words';
 
 export type GeneratedPrompt = {
   content: string;
+  rawAnswer: string;
   answer: string;
   direction: Direction;
+  flipAtRatio?: number;
 };
 
-const reverseString = (value: string): string => {
+export const reverseString = (value: string): string => {
   return value.split('').reverse().join('');
 };
 
@@ -19,17 +22,51 @@ const getWordLengthRange = (score: number): [number, number] => {
   return [5, 7];
 };
 
-const generateClassicPrompt = (rng: () => number, score: number): GeneratedPrompt => {
+const pickClassicWord = (rng: () => number, score: number): string => {
   const [minLen, maxLen] = getWordLengthRange(score);
   const candidates = getWordsInLengthRange(minLen, maxLen);
-  const idx = Math.floor(rng() * candidates.length);
-  const word = candidates[idx] ?? 'REMIT';
+  return candidates[Math.floor(rng() * candidates.length)] ?? 'REMIT';
+};
+
+const pickThemedWord = (
+  rng: () => number,
+  score: number,
+  challenge: DailyChallenge
+): string => {
+  const themed = THEMED_WORDS[challenge.theme];
+  const [minLen, maxLen] = getWordLengthRange(score);
+  const matchingThemed = themed.filter((w) => w.length >= minLen && w.length <= maxLen);
+
+  // Mix themed words (70%) with progressive random-words (30%) once past score 4
+  if (matchingThemed.length > 0 && (score < 4 || rng() < 0.72)) {
+    return matchingThemed[Math.floor(rng() * matchingThemed.length)] ?? 'REMIT';
+  }
+  if (themed.length > 0 && rng() < 0.5) {
+    return themed[Math.floor(rng() * themed.length)] ?? 'REMIT';
+  }
+  return pickClassicWord(rng, score);
+};
+
+const maskInnerLetter = (word: string, rng: () => number): string => {
+  if (word.length < 3) return word;
+  const idx = 1 + Math.floor(rng() * (word.length - 2));
+  return `${word.slice(0, idx)}_${word.slice(idx + 1)}`;
+};
+
+const generateWordPrompt = (
+  word: string,
+  rng: () => number,
+  options?: { mask?: boolean; flipAtRatio?: number }
+): GeneratedPrompt => {
   const direction: Direction = rng() < 0.5 ? 'forward' : 'reverse';
   const answer = direction === 'forward' ? word : reverseString(word);
+  const content = options?.mask ? maskInnerLetter(word, rng) : word;
   return {
-    content: word,
+    content,
+    rawAnswer: word,
     answer,
     direction,
+    flipAtRatio: options?.flipAtRatio,
   };
 };
 
@@ -81,6 +118,7 @@ const generateMathPrompt = (rng: () => number, score: number): GeneratedPrompt =
 
   return {
     content: `${a} ${op} ${b}`,
+    rawAnswer,
     answer,
     direction,
   };
@@ -89,9 +127,51 @@ const generateMathPrompt = (rng: () => number, score: number): GeneratedPrompt =
 export const generatePrompt = (
   mode: GameMode,
   rng: () => number,
-  score: number = 0
+  score: number = 0,
+  dailyChallenge?: DailyChallenge
 ): GeneratedPrompt => {
-  return mode === 'classic'
-    ? generateClassicPrompt(rng, score)
-    : generateMathPrompt(rng, score);
+  if (mode === 'classic') {
+    return generateWordPrompt(pickClassicWord(rng, score), rng);
+  }
+  if (mode === 'math') {
+    return generateMathPrompt(rng, score);
+  }
+
+  const challenge = dailyChallenge;
+  if (!challenge) {
+    return generateWordPrompt(pickClassicWord(rng, score), rng);
+  }
+
+  switch (challenge.modifier) {
+    case 'number_crunch':
+      return generateMathPrompt(rng, score);
+    case 'identity_crisis': {
+      const word = pickThemedWord(rng, score, challenge);
+      const flipAtRatio = rng() < 0.7 ? 0.34 + rng() * 0.1 : undefined;
+      return generateWordPrompt(word, rng, { flipAtRatio });
+    }
+    case 'missing_pieces': {
+      const word = pickThemedWord(rng, score, challenge);
+      return generateWordPrompt(word, rng, { mask: true });
+    }
+    case 'double_trouble':
+      return rng() < 0.5
+        ? generateMathPrompt(rng, score)
+        : generateWordPrompt(pickThemedWord(rng, score, challenge), rng);
+    case 'false_friends': {
+      const pairs = THEMED_WORDS.reversible;
+      const word = pairs[Math.floor(rng() * pairs.length)] ?? 'LIVE';
+      return generateWordPrompt(word, rng);
+    }
+    case 'overload': {
+      const roll = rng();
+      if (roll < 0.35) return generateMathPrompt(rng, score);
+      const word = pickThemedWord(rng, score, challenge);
+      const flipAtRatio = roll > 0.72 ? 0.35 + rng() * 0.1 : undefined;
+      return generateWordPrompt(word, rng, { flipAtRatio });
+    }
+    case 'brain_flip':
+    default:
+      return generateWordPrompt(pickThemedWord(rng, score, challenge), rng);
+  }
 };

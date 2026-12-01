@@ -1,12 +1,13 @@
-import type { GameMode } from '../../shared/types';
-
 type VirtualKeyboardProps = {
-  mode: GameMode;
+  usesAlpha: boolean;
+  usesDigits: boolean;
   disabled: boolean;
   onChar: (char: string) => void;
   onBackspace: () => void;
   onClear: () => void;
 };
+
+const DIGIT_ROW: readonly string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 
 const QWERTY_ROWS: readonly (readonly string[])[] = [
   ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -22,13 +23,14 @@ const KEYPAD_ROWS: readonly (readonly string[])[] = [
 ];
 
 export const VirtualKeyboard = ({
-  mode,
+  usesAlpha,
+  usesDigits,
   disabled,
   onChar,
   onBackspace,
   onClear,
 }: VirtualKeyboardProps) => {
-  if (mode === 'math') {
+  if (!usesAlpha && usesDigits) {
     return (
       <div className="w-full max-w-[264px] mx-auto grid grid-cols-3 gap-1.5 select-none touch-manipulation">
         {KEYPAD_ROWS.flat().map((key) => {
@@ -56,7 +58,7 @@ export const VirtualKeyboard = ({
               }}
               className={`h-11 rounded font-mono text-lg font-bold border border-b-[3px] transition-transform active:translate-y-[2px] active:border-b cursor-pointer disabled:opacity-40 ${
                 isClear || isBack
-                  ? 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-750'
+                  ? 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
                   : 'bg-zinc-800/95 text-zinc-100 border-zinc-600/80 border-b-zinc-950 hover:bg-zinc-700'
               }`}
             >
@@ -70,6 +72,24 @@ export const VirtualKeyboard = ({
 
   return (
     <div className="w-full max-w-[460px] mx-auto flex flex-col gap-1.5 select-none touch-manipulation">
+      {usesDigits && (
+        <div className="flex justify-center gap-1">
+          {DIGIT_ROW.map((digit) => (
+            <button
+              key={digit}
+              type="button"
+              disabled={disabled}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                if (!disabled) onChar(digit);
+              }}
+              className="flex-1 max-w-[40px] h-8 rounded bg-zinc-800/80 text-zinc-200 border border-zinc-700 border-b-2 border-b-zinc-950 font-mono text-xs font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[1px] transition-transform cursor-pointer disabled:opacity-40"
+            >
+              {digit}
+            </button>
+          ))}
+        </div>
+      )}
       {QWERTY_ROWS.map((row, rowIndex) => (
         <div key={rowIndex} className="flex justify-center gap-1">
           {row.map((letter) => (

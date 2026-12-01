@@ -1,13 +1,48 @@
-export type GameMode = 'classic' | 'math';
+export type GameMode = 'daily' | 'classic' | 'math';
+
+export type FreePlayMode = 'classic' | 'math';
 
 export type Direction = 'forward' | 'reverse';
 
 export type GameStatus = 'ready' | 'playing' | 'gameover';
 
+export type DailyModifierId =
+  | 'brain_flip'
+  | 'number_crunch'
+  | 'identity_crisis'
+  | 'missing_pieces'
+  | 'double_trouble'
+  | 'false_friends'
+  | 'overload';
+
+export type DailyThemeId =
+  | 'space'
+  | 'programming'
+  | 'mythology'
+  | 'food'
+  | 'palindromes'
+  | 'reversible';
+
+export type DailyChallenge = {
+  dayNumber: number;
+  dateKey: string;
+  dayLabel: string;
+  modifier: DailyModifierId;
+  title: string;
+  subtitle: string;
+  icon: string;
+  theme: DailyThemeId;
+  themeLabel: string;
+  seed: number;
+  usesAlpha: boolean;
+  usesDigits: boolean;
+};
+
 export type Block = {
   id: string;
   index: number;
   content: string;
+  rawAnswer: string;
   answer: string;
   direction: Direction;
   xPercent: number;
@@ -15,6 +50,8 @@ export type Block = {
   speed: number;
   clearing: boolean;
   clearedAt?: number;
+  flipAtRatio?: number;
+  flipped?: boolean;
 };
 
 export type RunStats = {
