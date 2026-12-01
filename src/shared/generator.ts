@@ -72,9 +72,9 @@ const generateWordPrompt = (
 
 const generateMathPrompt = (rng: () => number, score: number): GeneratedPrompt => {
   const ops =
-    score < 5
+    score < 4
       ? (['+', '-'] as const)
-      : score < 14
+      : score < 18
         ? (['+', '-', '×'] as const)
         : (['+', '-', '×', '÷'] as const);
   const op = ops[Math.floor(rng() * ops.length)] ?? '+';
@@ -83,8 +83,21 @@ const generateMathPrompt = (rng: () => number, score: number): GeneratedPrompt =
   let b: number;
   let result: number;
 
-  if (op === '+') {
-    const maxTerm = score < 5 ? 20 : 45;
+  if (score < 4) {
+    // Warm-up: clean even numbers & tens with zero carrying/borrowing
+    const tens = 10 + Math.floor(rng() * 2) * 10; // 10 or 20
+    const evenSmall = (1 + Math.floor(rng() * 4)) * 2; // 2, 4, 6, 8
+    if (op === '+') {
+      a = tens + (rng() < 0.5 ? 0 : 2);
+      b = evenSmall;
+      result = a + b;
+    } else {
+      a = 20 + (rng() < 0.5 ? 0 : 8);
+      b = evenSmall;
+      result = a - b;
+    }
+  } else if (op === '+') {
+    const maxTerm = score < 10 ? 22 : 45;
     a = 4 + Math.floor(rng() * maxTerm);
     b = 4 + Math.floor(rng() * maxTerm);
     result = a + b;
@@ -94,12 +107,13 @@ const generateMathPrompt = (rng: () => number, score: number): GeneratedPrompt =
       result = 27;
     }
   } else if (op === '-') {
-    result = 10 + Math.floor(rng() * (score < 5 ? 30 : 70));
-    b = 3 + Math.floor(rng() * (score < 5 ? 12 : 25));
+    result = 10 + Math.floor(rng() * (score < 10 ? 30 : 70));
+    b = 3 + Math.floor(rng() * (score < 10 ? 12 : 25));
     a = result + b;
   } else if (op === '×') {
-    a = 3 + Math.floor(rng() * 9);
-    b = 3 + Math.floor(rng() * 9);
+    const maxFactor = score < 10 ? 4 : 7;
+    a = 3 + Math.floor(rng() * maxFactor);
+    b = 3 + Math.floor(rng() * maxFactor);
     result = a * b;
     if (result < 10 || result > 99) {
       a = 6;
