@@ -30,7 +30,7 @@ export const VirtualKeyboard = ({
 }: VirtualKeyboardProps) => {
   if (mode === 'math') {
     return (
-      <div className="w-full max-w-[280px] mx-auto grid grid-cols-3 gap-1.5 select-none touch-manipulation">
+      <div className="w-full max-w-[264px] mx-auto grid grid-cols-3 gap-1.5 select-none touch-manipulation">
         {KEYPAD_ROWS.flat().map((key) => {
           const isClear = key === 'C';
           const isBack = key === '⌫';
@@ -54,10 +54,10 @@ export const VirtualKeyboard = ({
                 e.preventDefault();
                 handlePress();
               }}
-              className={`h-11 rounded-lg font-mono text-lg font-semibold transition-colors active:scale-95 cursor-pointer disabled:opacity-40 ${
+              className={`h-11 rounded font-mono text-lg font-bold border border-b-[3px] transition-transform active:translate-y-[2px] active:border-b cursor-pointer disabled:opacity-40 ${
                 isClear || isBack
-                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'
-                  : 'bg-slate-800/90 text-slate-100 hover:bg-slate-700 border border-slate-700/80'
+                  ? 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-750'
+                  : 'bg-zinc-800/95 text-zinc-100 border-zinc-600/80 border-b-zinc-950 hover:bg-zinc-700'
               }`}
             >
               {key}
@@ -81,7 +81,7 @@ export const VirtualKeyboard = ({
                 e.preventDefault();
                 if (!disabled) onChar(letter);
               }}
-              className="flex-1 max-w-[40px] h-10 rounded-md bg-slate-800/90 text-slate-100 border border-slate-700/80 font-mono text-sm font-semibold hover:bg-slate-700 active:bg-slate-600 active:scale-95 transition-transform cursor-pointer disabled:opacity-40"
+              className="flex-1 max-w-[40px] h-10 rounded bg-zinc-800 text-zinc-100 border border-zinc-600/80 border-b-[3px] border-b-zinc-950 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b transition-transform cursor-pointer disabled:opacity-40"
             >
               {letter}
             </button>
@@ -95,7 +95,7 @@ export const VirtualKeyboard = ({
                 e.preventDefault();
                 if (!disabled) onBackspace();
               }}
-              className="px-2.5 h-10 rounded-md bg-slate-800 text-slate-300 border border-slate-700 font-mono text-sm font-semibold hover:bg-slate-700 active:bg-slate-600 active:scale-95 transition-transform cursor-pointer disabled:opacity-40"
+              className="px-2.5 h-10 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 border-b-[3px] border-b-zinc-950 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b transition-transform cursor-pointer disabled:opacity-40"
             >
               ⌫
             </button>

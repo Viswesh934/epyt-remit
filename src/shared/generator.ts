@@ -27,9 +27,9 @@ const generateMathPrompt = (rng: () => number): GeneratedPrompt => {
   const ops = ['+', '-', '×', '÷'] as const;
   const op = ops[Math.floor(rng() * ops.length)] ?? '+';
 
-  let a = 10;
-  let b = 2;
-  let result = 12;
+  let a: number;
+  let b: number;
+  let result: number;
 
   if (op === '+') {
     a = 4 + Math.floor(rng() * 45);

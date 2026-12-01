@@ -5,7 +5,7 @@ import type { Block, GameMode, GameStatus, RunStats } from '../../shared/types';
 import { VirtualKeyboard } from './VirtualKeyboard';
 
 const ROUND_DURATION_MS = 60_000;
-const DISSOLVE_MS = 160;
+const DISSOLVE_MS = 150;
 const MAX_ACTIVE_BLOCKS = 5;
 
 const formatTime = (ms: number): string => {
@@ -44,44 +44,41 @@ export const RemitGame = () => {
   const elapsedRef = useRef(0);
   const lastLaneRef = useRef(-1);
 
-  const spawnBlock = useCallback(
-    (currentMode: GameMode, elapsedMs: number) => {
-      const activeCount = blocksRef.current.filter((b) => !b.clearing).length;
-      if (activeCount >= MAX_ACTIVE_BLOCKS) return;
+  const spawnBlock = useCallback((currentMode: GameMode, elapsedMs: number) => {
+    const activeCount = blocksRef.current.filter((b) => !b.clearing).length;
+    if (activeCount >= MAX_ACTIVE_BLOCKS) return;
 
-      const rng = rngRef.current;
-      const prompt = generatePrompt(currentMode, rng);
+    const rng = rngRef.current;
+    const prompt = generatePrompt(currentMode, rng);
 
-      const lanes = [18, 34, 50, 66, 82];
-      let laneIndex = Math.floor(rng() * lanes.length);
-      if (laneIndex === lastLaneRef.current) {
-        laneIndex = (laneIndex + 1 + Math.floor(rng() * (lanes.length - 1))) % lanes.length;
-      }
-      lastLaneRef.current = laneIndex;
+    const lanes = [18, 34, 50, 66, 82];
+    let laneIndex = Math.floor(rng() * lanes.length);
+    if (laneIndex === lastLaneRef.current) {
+      laneIndex = (laneIndex + 1 + Math.floor(rng() * (lanes.length - 1))) % lanes.length;
+    }
+    lastLaneRef.current = laneIndex;
 
-      const progress = Math.min(1, elapsedMs / ROUND_DURATION_MS);
-      const baseSpeed = currentMode === 'classic' ? 46 : 42;
-      const speed = baseSpeed + progress * 26 + rng() * 6;
+    const progress = Math.min(1, elapsedMs / ROUND_DURATION_MS);
+    const baseSpeed = currentMode === 'classic' ? 46 : 42;
+    const speed = baseSpeed + progress * 26 + rng() * 6;
 
-      const index = nextIndexRef.current;
-      nextIndexRef.current += 1;
+    const index = nextIndexRef.current;
+    nextIndexRef.current += 1;
 
-      const newBlock: Block = {
-        id: `b-${index}`,
-        index,
-        content: prompt.content,
-        answer: prompt.answer,
-        direction: prompt.direction,
-        xPercent: lanes[laneIndex] ?? 50,
-        y: -44,
-        speed,
-        clearing: false,
-      };
+    const newBlock: Block = {
+      id: `b-${index}`,
+      index,
+      content: prompt.content,
+      answer: prompt.answer,
+      direction: prompt.direction,
+      xPercent: lanes[laneIndex] ?? 50,
+      y: -44,
+      speed,
+      clearing: false,
+    };
 
-      blocksRef.current = [...blocksRef.current, newBlock];
-    },
-    []
-  );
+    blocksRef.current = [...blocksRef.current, newBlock];
+  }, []);
 
   const startRound = useCallback(
     (targetMode: GameMode = mode, daily: boolean = isDaily) => {
@@ -122,10 +119,6 @@ export const RemitGame = () => {
 
       if (remaining <= 0) {
         setStatus('gameover');
-        setBestScore((prev) => ({
-          ...prev,
-          [mode]: Math.max(prev[mode], stats.score),
-        }));
         return;
       }
 
@@ -150,7 +143,7 @@ export const RemitGame = () => {
         }
 
         const nextY = block.y + block.speed * dtSec;
-        if (nextY > arenaHeight + 10) {
+        if (nextY > arenaHeight - 16) {
           missedDelta += 1;
           continue;
         }
@@ -169,44 +162,44 @@ export const RemitGame = () => {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [mode, spawnBlock, stats.score, status]);
+  }, [mode, spawnBlock, status]);
 
-  useEffect(() => {
-    if (status !== 'gameover') return;
-    setBestScore((prev) => ({
-      ...prev,
-      [mode]: Math.max(prev[mode], stats.score),
-    }));
-  }, [mode, stats.score, status]);
+  const applyInputBuffer = useCallback(
+    (nextBuffer: string) => {
+      if (status !== 'playing') return;
 
-  const applyInputBuffer = useCallback((nextBuffer: string) => {
-    if (status !== 'playing') return;
-
-    const matchIndex = blocksRef.current.findIndex(
-      (b) => !b.clearing && b.answer === nextBuffer
-    );
-
-    if (matchIndex !== -1) {
-      const matched = blocksRef.current[matchIndex];
-      if (!matched) return;
-
-      const now = performance.now();
-      blocksRef.current = blocksRef.current.map((b, i) =>
-        i === matchIndex ? { ...b, clearing: true, clearedAt: now } : b
+      const matchIndex = blocksRef.current.findIndex(
+        (b) => !b.clearing && b.answer === nextBuffer
       );
-      setBlocks([...blocksRef.current]);
-      setBuffer('');
-      setStats((prev) => ({
-        ...prev,
-        score: prev.score + 1,
-        forwardCleared: prev.forwardCleared + (matched.direction === 'forward' ? 1 : 0),
-        reverseCleared: prev.reverseCleared + (matched.direction === 'reverse' ? 1 : 0),
-      }));
-      return;
-    }
 
-    setBuffer(nextBuffer);
-  }, [status]);
+      if (matchIndex !== -1) {
+        const matched = blocksRef.current[matchIndex];
+        if (!matched) return;
+
+        const now = performance.now();
+        blocksRef.current = blocksRef.current.map((b, i) =>
+          i === matchIndex ? { ...b, clearing: true, clearedAt: now } : b
+        );
+        setBlocks([...blocksRef.current]);
+        setBuffer('');
+        const nextScore = stats.score + 1;
+        setStats((prev) => ({
+          ...prev,
+          score: prev.score + 1,
+          forwardCleared: prev.forwardCleared + (matched.direction === 'forward' ? 1 : 0),
+          reverseCleared: prev.reverseCleared + (matched.direction === 'reverse' ? 1 : 0),
+        }));
+        setBestScore((prev) => ({
+          ...prev,
+          [mode]: Math.max(prev[mode], nextScore),
+        }));
+        return;
+      }
+
+      setBuffer(nextBuffer);
+    },
+    [mode, stats.score, status]
+  );
 
   const handleChar = useCallback(
     (char: string) => {
@@ -279,316 +272,334 @@ export const RemitGame = () => {
   };
 
   return (
-    <div className="h-dvh w-full bg-[#0b0f17] text-slate-100 flex flex-col overflow-hidden select-none">
-      {/* Header */}
-      <header className="shrink-0 h-12 px-3 border-b border-slate-800/80 flex items-center justify-between bg-[#0d121c]">
-        <div className="flex items-center gap-2.5">
-          <span className="font-mono text-lg font-bold tracking-[0.2em] text-slate-100">
-            REMIT
-          </span>
-          <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/70">
-            {mode}
-          </span>
-          {isDaily && (
-            <span className="hidden sm:inline-block text-[11px] font-mono text-slate-400">
-              {getUtcDateKey()}
+    <div className="h-dvh w-full bg-[#070709] text-zinc-100 flex flex-col overflow-hidden select-none">
+      {/* Arcade Cabinet Frame */}
+      <div className="flex-1 min-h-0 w-full max-w-xl mx-auto flex flex-col border-x-2 border-zinc-800 bg-[#0d0d10]">
+        {/* Top Cabinet Header */}
+        <header className="shrink-0 h-11 px-3 border-b-2 border-zinc-800 flex items-center justify-between bg-[#121216]">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-base font-black tracking-[0.22em] text-zinc-100">
+              REMIT
             </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setOverlay(overlay === 'settings' ? 'none' : 'settings')}
-            className="px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/70 cursor-pointer"
-          >
-            Settings
-          </button>
-          <button
-            type="button"
-            onClick={() => setOverlay(overlay === 'help' ? 'none' : 'help')}
-            aria-label="How to play"
-            className="w-8 h-8 rounded-md text-sm font-mono font-bold bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/70 cursor-pointer"
-          >
-            ?
-          </button>
-        </div>
-      </header>
-
-      {/* HUD */}
-      <div className="shrink-0 h-10 px-4 border-b border-slate-800/60 flex items-center justify-between bg-[#0b0f17] font-mono text-sm">
-        <div className="text-slate-300 tabular-nums">
-          Time: <span className="text-slate-100 font-semibold">{formatTime(timeLeftMs)}</span>
-        </div>
-        <div className="text-slate-400 text-xs hidden sm:block">
-          Best: <span className="text-slate-200 tabular-nums">{bestScore[mode]}</span>
-        </div>
-        <div className="text-slate-300 tabular-nums">
-          Score: <span className="text-slate-100 font-semibold">{stats.score}</span>
-        </div>
-      </div>
-
-      {/* Arena */}
-      <main
-        ref={arenaRef}
-        className="relative flex-1 w-full max-w-2xl mx-auto remit-grid-bg overflow-hidden border-x border-slate-800/40"
-      >
-        {blocks.map((block) => {
-          const isForward = block.direction === 'forward';
-          return (
-            <div
-              key={block.id}
-              style={{
-                left: `${block.xPercent}%`,
-                transform: `translate3d(-50%, ${block.y}px, 0)`,
-              }}
-              className={`absolute top-0 px-3.5 py-2 rounded-lg border font-mono text-base sm:text-lg font-bold tracking-wider whitespace-nowrap shadow-sm ${
-                isForward
-                  ? 'bg-emerald-950/85 border-emerald-500/70 text-emerald-200'
-                  : 'bg-rose-950/85 border-rose-500/70 text-rose-200'
-              } ${block.clearing ? 'animate-block-dissolve' : ''}`}
-            >
-              <span className="inline-flex items-center gap-2">
-                {!isForward && <span aria-hidden="true">←</span>}
-                <span>{block.content}</span>
-                {isForward && <span aria-hidden="true">→</span>}
+            <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 bg-zinc-800 text-zinc-300 border border-zinc-700">
+              {mode}
+            </span>
+            {isDaily && (
+              <span className="hidden sm:inline-block text-[10px] font-mono text-zinc-500">
+                {getUtcDateKey()}
               </span>
-            </div>
-          );
-        })}
+            )}
+          </div>
 
-        {/* Ready Overlay */}
-        {status === 'ready' && overlay === 'none' && (
-          <div className="absolute inset-0 bg-[#0b0f17]/85 backdrop-blur-[2px] flex items-center justify-center p-4">
-            <div className="w-full max-w-sm rounded-xl bg-[#111827] border border-slate-800 p-5 text-center space-y-4">
-              <div>
-                <h1 className="font-mono text-2xl font-bold tracking-[0.22em] text-slate-100">
-                  REMIT
-                </h1>
-                <p className="text-xs text-slate-400 mt-1">
-                  Think forward. Type backward.
-                </p>
-              </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setOverlay(overlay === 'settings' ? 'none' : 'settings')}
+              title="Settings"
+              aria-label="Settings"
+              className="w-8 h-8 flex items-center justify-center rounded bg-zinc-800 border border-zinc-700 border-b-2 border-b-zinc-950 text-xs font-mono hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
+            >
+              ⚙
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverlay(overlay === 'help' ? 'none' : 'help')}
+              title="How to play"
+              aria-label="How to play"
+              className="w-8 h-8 flex items-center justify-center rounded bg-zinc-800 border border-zinc-700 border-b-2 border-b-zinc-950 text-xs font-mono font-bold hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
+            >
+              ?
+            </button>
+          </div>
+        </header>
 
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                <div className="p-2.5 rounded-lg bg-emerald-950/50 border border-emerald-500/40 text-emerald-200">
-                  <div>MUSIC →</div>
-                  <div className="text-[11px] text-emerald-300/80 mt-1">Type: MUSIC</div>
-                </div>
-                <div className="p-2.5 rounded-lg bg-rose-950/50 border border-rose-500/40 text-rose-200">
-                  <div>← TIMER</div>
-                  <div className="text-[11px] text-rose-300/80 mt-1">Type: REMIT</div>
-                </div>
-              </div>
+        {/* Arcade Scoreboard HUD */}
+        <div className="shrink-0 h-10 px-4 border-b-2 border-zinc-800 flex items-center justify-between bg-[#09090b] font-mono text-xs tracking-wider uppercase">
+          <div className="flex items-center gap-2 text-zinc-400">
+            <span>TIME</span>
+            <span className="text-base font-bold text-zinc-100 tabular-nums">
+              {formatTime(timeLeftMs)}
+            </span>
+          </div>
+          <div className="hidden sm:flex items-center gap-1.5 text-zinc-500">
+            <span>BEST</span>
+            <span className="text-sm font-bold text-zinc-300 tabular-nums">
+              {bestScore[mode]}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-zinc-400">
+            <span>SCORE</span>
+            <span className="text-base font-bold text-emerald-400 tabular-nums">
+              {stats.score}
+            </span>
+          </div>
+        </div>
 
-              <div className="flex justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => switchMode('classic')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-mono font-semibold border cursor-pointer ${
-                    mode === 'classic'
-                      ? 'bg-slate-100 text-slate-900 border-slate-100'
-                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                  }`}
-                >
-                  Classic
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchMode('math')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-mono font-semibold border cursor-pointer ${
-                    mode === 'math'
-                      ? 'bg-slate-100 text-slate-900 border-slate-100'
-                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                  }`}
-                >
-                  Math
-                </button>
-              </div>
+        {/* Playfield Well */}
+        <main
+          ref={arenaRef}
+          className="relative flex-1 min-h-0 w-full remit-well-bg overflow-hidden"
+        >
+          {/* Drop-zone threshold line */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 border-t border-dashed border-zinc-800" />
 
-              <button
-                type="button"
-                onClick={() => startRound(mode, isDaily)}
-                className="w-full py-2.5 rounded-lg bg-slate-100 text-slate-950 font-mono text-sm font-bold hover:bg-white transition-colors cursor-pointer"
+          {blocks.map((block) => {
+            const isForward = block.direction === 'forward';
+            return (
+              <div
+                key={block.id}
+                style={{
+                  left: `${block.xPercent}%`,
+                  transform: `translate3d(-50%, ${block.y}px, 0)`,
+                }}
+                className={`absolute top-0 px-3 py-1.5 rounded-sm border-2 border-b-4 font-mono text-base sm:text-lg font-extrabold tracking-widest whitespace-nowrap ${
+                  isForward
+                    ? 'bg-emerald-950 border-emerald-500 border-b-emerald-800 text-emerald-200'
+                    : 'bg-rose-950 border-rose-500 border-b-rose-800 text-rose-200'
+                } ${block.clearing ? 'animate-block-dissolve' : ''}`}
               >
-                Start 60s Run
-              </button>
-            </div>
-          </div>
-        )}
+                <span className="inline-flex items-center gap-1.5">
+                  {!isForward && <span aria-hidden="true">←</span>}
+                  <span>{block.content}</span>
+                  {isForward && <span aria-hidden="true">→</span>}
+                </span>
+              </div>
+            );
+          })}
 
-        {/* Game Over Overlay */}
-        {status === 'gameover' && overlay === 'none' && (
-          <div className="absolute inset-0 bg-[#0b0f17]/88 backdrop-blur-[2px] flex items-center justify-center p-4">
-            <div className="w-full max-w-sm rounded-xl bg-[#111827] border border-slate-800 p-5 text-center space-y-4">
-              <div>
-                <p className="text-xs font-mono uppercase tracking-widest text-slate-400">
-                  Time Up
-                </p>
-                <div className="font-mono text-4xl font-bold text-slate-100 mt-1 tabular-nums">
-                  {stats.score}
+          {/* Start Overlay */}
+          {status === 'ready' && overlay === 'none' && (
+            <div className="absolute inset-0 bg-[#09090b]/90 flex items-center justify-center p-4">
+              <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 text-center space-y-4">
+                <div>
+                  <h1 className="font-mono text-3xl font-black tracking-[0.25em] text-zinc-100">
+                    REMIT
+                  </h1>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mt-1">
+                    Think forward. Type backward.
+                  </p>
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
-                  Personal Best ({mode}): {bestScore[mode]}
-                </p>
-              </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-emerald-300">
-                  → Forward: {stats.forwardCleared}
-                </div>
-                <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-rose-300">
-                  ← Reverse: {stats.reverseCleared}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => startRound(mode, isDaily)}
-                className="w-full py-2.5 rounded-lg bg-slate-100 text-slate-950 font-mono text-sm font-bold hover:bg-white transition-colors cursor-pointer"
-              >
-                Play Again
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Help Overlay */}
-        {overlay === 'help' && (
-          <div className="absolute inset-0 bg-[#0b0f17]/90 flex items-center justify-center p-4">
-            <div className="w-full max-w-sm rounded-xl bg-[#111827] border border-slate-800 p-5 space-y-3 text-sm">
-              <div className="flex items-center justify-between">
-                <h2 className="font-mono font-bold text-base">How to Play</h2>
-                <button
-                  type="button"
-                  onClick={() => setOverlay('none')}
-                  className="text-xs font-mono px-2 py-1 rounded bg-slate-800 text-slate-300 cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-              <ul className="space-y-2 text-slate-300 text-xs leading-relaxed">
-                <li>
-                  • <span className="text-emerald-300 font-semibold">Green (→)</span>: Type the word or math answer <strong>forward</strong>.
-                </li>
-                <li>
-                  • <span className="text-rose-300 font-semibold">Red (←)</span>: Type the word or math answer <strong>backward</strong>.
-                </li>
-                <li>• Answers submit automatically when matched.</li>
-                <li>• Missed blocks vanish with zero penalty.</li>
-                <li>• Score as many points as you can in 60 seconds.</li>
-              </ul>
-            </div>
-          </div>
-        )}
-
-        {/* Settings Overlay */}
-        {overlay === 'settings' && (
-          <div className="absolute inset-0 bg-[#0b0f17]/90 flex items-center justify-center p-4">
-            <div className="w-full max-w-sm rounded-xl bg-[#111827] border border-slate-800 p-5 space-y-4 text-sm">
-              <div className="flex items-center justify-between">
-                <h2 className="font-mono font-bold text-base">Settings</h2>
-                <button
-                  type="button"
-                  onClick={() => setOverlay('none')}
-                  className="text-xs font-mono px-2 py-1 rounded bg-slate-800 text-slate-300 cursor-pointer"
-                >
-                  Done
-                </button>
-              </div>
-
-              <div className="space-y-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">Game Mode</span>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => switchMode('classic')}
-                      className={`px-2.5 py-1 rounded font-mono cursor-pointer ${
-                        mode === 'classic'
-                          ? 'bg-slate-100 text-slate-900 font-semibold'
-                          : 'bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      Classic
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => switchMode('math')}
-                      className={`px-2.5 py-1 rounded font-mono cursor-pointer ${
-                        mode === 'math'
-                          ? 'bg-slate-100 text-slate-900 font-semibold'
-                          : 'bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      Math
-                    </button>
+                <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                  <div className="p-2 border-2 border-b-4 border-emerald-500 border-b-emerald-800 bg-emerald-950 text-emerald-200">
+                    <div className="font-bold">MUSIC →</div>
+                    <div className="text-[10px] text-emerald-300/80 mt-0.5">TYPE: MUSIC</div>
+                  </div>
+                  <div className="p-2 border-2 border-b-4 border-rose-500 border-b-rose-800 bg-rose-950 text-rose-200">
+                    <div className="font-bold">← TIMER</div>
+                    <div className="text-[10px] text-rose-300/80 mt-0.5">TYPE: REMIT</div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">Daily Seed</span>
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => setIsDaily((prev) => !prev)}
-                    className={`px-2.5 py-1 rounded font-mono cursor-pointer ${
-                      isDaily
-                        ? 'bg-emerald-900/70 text-emerald-200 border border-emerald-600/50'
-                        : 'bg-slate-800 text-slate-300'
+                    onClick={() => switchMode('classic')}
+                    className={`py-1.5 font-mono text-xs font-bold uppercase border border-b-[3px] cursor-pointer ${
+                      mode === 'classic'
+                        ? 'bg-zinc-100 text-zinc-950 border-zinc-300 border-b-zinc-500'
+                        : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950'
                     }`}
                   >
-                    {isDaily ? 'On (UTC)' : 'Random'}
+                    Classic
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('math')}
+                    className={`py-1.5 font-mono text-xs font-bold uppercase border border-b-[3px] cursor-pointer ${
+                      mode === 'math'
+                        ? 'bg-zinc-100 text-zinc-950 border-zinc-300 border-b-zinc-500'
+                        : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950'
+                    }`}
+                  >
+                    Math
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">On-Screen Keyboard</span>
+                <button
+                  type="button"
+                  onClick={() => startRound(mode, isDaily)}
+                  className="w-full py-2.5 bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
+                >
+                  Start 60s Run
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Game Over Overlay */}
+          {status === 'gameover' && overlay === 'none' && (
+            <div className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-4">
+              <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 text-center space-y-4">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-400">
+                    Run Complete
+                  </p>
+                  <div className="font-mono text-5xl font-black text-zinc-100 mt-1 tabular-nums">
+                    {stats.score}
+                  </div>
+                  <p className="font-mono text-[11px] text-zinc-400 mt-1 uppercase">
+                    Best ({mode}): {bestScore[mode]}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                  <div className="p-2 bg-zinc-900 border border-zinc-800 text-emerald-400 font-bold">
+                    → {stats.forwardCleared}
+                  </div>
+                  <div className="p-2 bg-zinc-900 border border-zinc-800 text-rose-400 font-bold">
+                    ← {stats.reverseCleared}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => startRound(mode, isDaily)}
+                  className="w-full py-2.5 bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
+                >
+                  Play Again
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Help Overlay */}
+          {overlay === 'help' && (
+            <div className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-4">
+              <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 space-y-3 text-xs font-mono">
+                <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+                  <h2 className="font-bold text-sm uppercase tracking-wider">Rules</h2>
                   <button
                     type="button"
-                    onClick={() => setShowVirtualKeyboard((prev) => !prev)}
-                    className={`px-2.5 py-1 rounded font-mono cursor-pointer ${
-                      showVirtualKeyboard
-                        ? 'bg-slate-100 text-slate-900 font-semibold'
-                        : 'bg-slate-800 text-slate-300'
-                    }`}
+                    onClick={() => setOverlay('none')}
+                    className="px-2 py-0.5 bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer"
                   >
-                    {showVirtualKeyboard ? 'Shown' : 'Hidden'}
+                    ESC
                   </button>
+                </div>
+                <ul className="space-y-2 text-zinc-300 leading-relaxed">
+                  <li>
+                    <span className="text-emerald-400 font-bold">GREEN (→)</span>: Type forward.
+                  </li>
+                  <li>
+                    <span className="text-rose-400 font-bold">RED (←)</span>: Type backward.
+                  </li>
+                  <li>Matches clear automatically—no Enter key needed.</li>
+                  <li>Missed blocks vanish with zero penalty.</li>
+                  <li>60 seconds on the clock.</li>
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {/* Settings Overlay */}
+          {overlay === 'settings' && (
+            <div className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-4">
+              <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 space-y-4 text-xs font-mono">
+                <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+                  <h2 className="font-bold text-sm uppercase tracking-wider">Settings</h2>
+                  <button
+                    type="button"
+                    onClick={() => setOverlay('none')}
+                    className="px-2 py-0.5 bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer"
+                  >
+                    DONE
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-400 uppercase">Mode</span>
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => switchMode('classic')}
+                        className={`px-2.5 py-1 border cursor-pointer ${
+                          mode === 'classic'
+                            ? 'bg-zinc-100 text-zinc-950 border-zinc-200 font-bold'
+                            : 'bg-zinc-800 text-zinc-300 border-zinc-700'
+                        }`}
+                      >
+                        CLASSIC
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => switchMode('math')}
+                        className={`px-2.5 py-1 border cursor-pointer ${
+                          mode === 'math'
+                            ? 'bg-zinc-100 text-zinc-950 border-zinc-200 font-bold'
+                            : 'bg-zinc-800 text-zinc-300 border-zinc-700'
+                        }`}
+                      >
+                        MATH
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-400 uppercase">Seed</span>
+                    <button
+                      type="button"
+                      onClick={() => setIsDaily((prev) => !prev)}
+                      className={`px-2.5 py-1 border cursor-pointer ${
+                        isDaily
+                          ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
+                          : 'bg-zinc-800 text-zinc-300 border-zinc-700'
+                      }`}
+                    >
+                      {isDaily ? 'DAILY (UTC)' : 'RANDOM'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-400 uppercase">Keypad</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowVirtualKeyboard((prev) => !prev)}
+                      className={`px-2.5 py-1 border cursor-pointer ${
+                        showVirtualKeyboard
+                          ? 'bg-zinc-100 text-zinc-950 border-zinc-200 font-bold'
+                          : 'bg-zinc-800 text-zinc-300 border-zinc-700'
+                      }`}
+                    >
+                      {showVirtualKeyboard ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
-      </main>
-
-      {/* Input Buffer + Keyboard Dock */}
-      <footer className="shrink-0 w-full max-w-2xl mx-auto px-3 py-2.5 border-t border-slate-800/80 bg-[#0d121c] space-y-2">
-        <div className="flex items-center justify-center gap-2">
-          <div className="min-w-[160px] h-9 px-3 rounded-lg bg-[#0b0f17] border border-slate-800 flex items-center justify-center font-mono text-base font-bold tracking-[0.2em] text-slate-100">
-            <span>{buffer}</span>
-            <span className="text-slate-500 animate-pulse">_</span>
-          </div>
-          {buffer.length > 0 && (
-            <button
-              type="button"
-              onClick={handleClear}
-              className="h-9 px-2.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-mono hover:bg-slate-700 cursor-pointer"
-            >
-              Clear
-            </button>
           )}
-        </div>
+        </main>
 
-        {showVirtualKeyboard && (
-          <VirtualKeyboard
-            mode={mode}
-            disabled={status !== 'playing'}
-            onChar={handleChar}
-            onBackspace={handleBackspace}
-            onClear={handleClear}
-          />
-        )}
-      </footer>
+        {/* Input Tray + Mechanical Keycaps */}
+        <footer className="shrink-0 px-3 py-2.5 border-t-2 border-zinc-800 bg-[#121216] space-y-2">
+          <div className="flex items-center justify-center gap-2">
+            <div className="min-w-[170px] h-9 px-3 bg-[#09090b] border-2 border-zinc-800 flex items-center justify-center font-mono text-base font-bold tracking-[0.22em] text-zinc-100">
+              <span>{buffer}</span>
+              <span className="text-emerald-400 animate-pulse">_</span>
+            </div>
+            {buffer.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="h-9 px-2.5 bg-zinc-800 border border-zinc-700 border-b-2 border-b-zinc-950 text-zinc-300 text-xs font-mono font-bold hover:bg-zinc-700 cursor-pointer"
+              >
+                CLR
+              </button>
+            )}
+          </div>
+
+          {showVirtualKeyboard && (
+            <VirtualKeyboard
+              mode={mode}
+              disabled={status !== 'playing'}
+              onChar={handleChar}
+              onBackspace={handleBackspace}
+              onClear={handleClear}
+            />
+          )}
+        </footer>
+      </div>
     </div>
   );
 };
