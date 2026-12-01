@@ -516,6 +516,29 @@ export const RemitGame = () => {
                 >
                   Play Again
                 </button>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => switchMode(mode === 'classic' ? 'math' : 'classic')}
+                    className="py-2 rounded bg-zinc-800 text-zinc-200 border border-zinc-700 border-b-[3px] border-b-zinc-950 font-mono text-xs font-bold uppercase hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
+                  >
+                    Try {mode === 'classic' ? 'Math' : 'Classic'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatus('ready');
+                      setBuffer('');
+                      setBlocks([]);
+                      blocksRef.current = [];
+                      setTimeLeftMs(ROUND_DURATION_MS);
+                    }}
+                    className="py-2 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 border-b-[3px] border-b-zinc-950 font-mono text-xs font-bold uppercase hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
+                  >
+                    Menu
+                  </button>
+                </div>
               </div>
             </div>
           )}
