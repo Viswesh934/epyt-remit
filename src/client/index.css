@@ -16,6 +16,12 @@ body,
   background-size: 20px 20px;
 }
 
+.remit-well-bg-light {
+  background-color: #fafafa;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.09) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
 @keyframes block-dissolve {
   0% {
     opacity: 1;

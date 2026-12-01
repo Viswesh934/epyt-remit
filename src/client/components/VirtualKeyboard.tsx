@@ -1,6 +1,7 @@
 type VirtualKeyboardProps = {
   usesAlpha: boolean;
   usesDigits: boolean;
+  isLight: boolean;
   disabled: boolean;
   onChar: (char: string) => void;
   onBackspace: () => void;
@@ -25,11 +26,19 @@ const KEYPAD_ROWS: readonly (readonly string[])[] = [
 export const VirtualKeyboard = ({
   usesAlpha,
   usesDigits,
+  isLight,
   disabled,
   onChar,
   onBackspace,
   onClear,
 }: VirtualKeyboardProps) => {
+  const keyPrimary = isLight
+    ? 'bg-white text-zinc-900 border-zinc-300 border-b-zinc-400 hover:bg-zinc-50 active:bg-zinc-100'
+    : 'bg-zinc-800 text-zinc-100 border-zinc-600/90 border-b-zinc-600 hover:bg-zinc-700 active:bg-zinc-600';
+  const keySecondary = isLight
+    ? 'bg-zinc-200 text-zinc-700 border-zinc-300 border-b-zinc-400 hover:bg-zinc-300'
+    : 'bg-zinc-800 text-zinc-300 border-zinc-600/80 border-b-zinc-600 hover:bg-zinc-700';
+
   if (!usesAlpha && usesDigits) {
     return (
       <div className="w-full max-w-[264px] mx-auto grid grid-cols-3 gap-1.5 select-none touch-manipulation">
@@ -57,9 +66,7 @@ export const VirtualKeyboard = ({
                 handlePress();
               }}
               className={`h-11 rounded font-mono text-lg font-bold border border-b-[4px] transition-transform active:translate-y-[2px] active:border-b-2 cursor-pointer disabled:opacity-40 ${
-                isClear || isBack
-                  ? 'bg-zinc-800 text-zinc-300 border-zinc-600/80 border-b-zinc-600 hover:bg-zinc-700'
-                  : 'bg-zinc-800 text-zinc-100 border-zinc-600/90 border-b-zinc-600 hover:bg-zinc-700'
+                isClear || isBack ? keySecondary : keyPrimary
               }`}
             >
               {key}
@@ -87,7 +94,7 @@ export const VirtualKeyboard = ({
               }}
               className={`flex-1 max-w-[40px] ${
                 isMixed ? 'h-7 text-xs' : 'h-8 text-xs'
-              } rounded bg-zinc-800/85 text-zinc-200 border border-zinc-600/80 border-b-[3px] border-b-zinc-600 font-mono font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[1px] transition-transform cursor-pointer disabled:opacity-40`}
+              } rounded border border-b-[3px] font-mono font-bold active:translate-y-[1px] transition-transform cursor-pointer disabled:opacity-40 ${keyPrimary}`}
             >
               {digit}
             </button>
@@ -107,7 +114,7 @@ export const VirtualKeyboard = ({
               }}
               className={`flex-1 max-w-[40px] ${
                 isMixed ? 'h-9' : 'h-10'
-              } rounded bg-zinc-800 text-zinc-100 border border-zinc-600/90 border-b-[4px] border-b-zinc-600 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer disabled:opacity-40`}
+              } rounded border border-b-[4px] font-mono text-sm font-bold active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer disabled:opacity-40 ${keyPrimary}`}
             >
               {letter}
             </button>
@@ -123,7 +130,7 @@ export const VirtualKeyboard = ({
               }}
               className={`px-2.5 ${
                 isMixed ? 'h-9' : 'h-10'
-              } rounded bg-zinc-800 text-zinc-300 border border-zinc-600/80 border-b-[4px] border-b-zinc-600 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer disabled:opacity-40`}
+              } rounded border border-b-[4px] font-mono text-sm font-bold active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer disabled:opacity-40 ${keySecondary}`}
             >
               ⌫
             </button>
