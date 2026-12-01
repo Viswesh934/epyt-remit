@@ -10,7 +10,7 @@ export const Splash = () => {
       <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 text-center space-y-4">
         <div>
           <h1 className="font-mono text-3xl font-black tracking-[0.25em] text-zinc-100">
-            REMIT
+            R<span className="inline-block scale-x-[-1] text-rose-400">E</span>MIT
           </h1>
           <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mt-1">
             Think forward. Type backward.

@@ -15,6 +15,14 @@ const formatTime = (ms: number): string => {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 };
 
+const RemitWordmark = ({ className = '' }: { className?: string }) => (
+  <span className={`inline-flex items-baseline font-mono font-black tracking-[0.22em] ${className}`}>
+    <span>R</span>
+    <span className="inline-block scale-x-[-1] text-rose-400">E</span>
+    <span>MIT</span>
+  </span>
+);
+
 export const RemitGame = () => {
   const [mode, setMode] = useState<GameMode>('classic');
   const [isDaily, setIsDaily] = useState(true);
@@ -42,9 +50,10 @@ export const RemitGame = () => {
   const lastFrameRef = useRef(0);
   const spawnTimerRef = useRef(0);
   const elapsedRef = useRef(0);
+  const scoreRef = useRef(0);
   const lastLaneRef = useRef(-1);
 
-  const spawnBlock = useCallback((currentMode: GameMode, elapsedMs: number) => {
+  const spawnBlock = useCallback((currentMode: GameMode, currentScore: number) => {
     const activeCount = blocksRef.current.filter((b) => !b.clearing).length;
     if (activeCount >= MAX_ACTIVE_BLOCKS) return;
 
@@ -58,9 +67,9 @@ export const RemitGame = () => {
     }
     lastLaneRef.current = laneIndex;
 
-    const progress = Math.min(1, elapsedMs / ROUND_DURATION_MS);
-    const baseSpeed = currentMode === 'classic' ? 46 : 42;
-    const speed = baseSpeed + progress * 26 + rng() * 6;
+    const pace = Math.min(1, currentScore / 28);
+    const baseSpeed = currentMode === 'classic' ? 28 : 25;
+    const speed = baseSpeed + pace * 28 + rng() * 4;
 
     const index = nextIndexRef.current;
     nextIndexRef.current += 1;
@@ -87,6 +96,7 @@ export const RemitGame = () => {
       blocksRef.current = [];
       nextIndexRef.current = 0;
       elapsedRef.current = 0;
+      scoreRef.current = 0;
       spawnTimerRef.current = 0;
       lastLaneRef.current = -1;
 
@@ -122,12 +132,12 @@ export const RemitGame = () => {
         return;
       }
 
-      const progress = elapsedRef.current / ROUND_DURATION_MS;
-      const spawnInterval = mode === 'classic' ? 1650 - progress * 550 : 1850 - progress * 550;
+      const pace = Math.min(1, scoreRef.current / 28);
+      const spawnInterval = mode === 'classic' ? 2100 - pace * 1000 : 2300 - pace * 1050;
       spawnTimerRef.current += dtMs;
       if (spawnTimerRef.current >= spawnInterval) {
         spawnTimerRef.current = 0;
-        spawnBlock(mode, elapsedRef.current);
+        spawnBlock(mode, scoreRef.current);
       }
 
       const arenaHeight = arenaRef.current?.clientHeight ?? 420;
@@ -183,6 +193,7 @@ export const RemitGame = () => {
         setBlocks([...blocksRef.current]);
         setBuffer('');
         const nextScore = stats.score + 1;
+        scoreRef.current = nextScore;
         setStats((prev) => ({
           ...prev,
           score: prev.score + 1,
@@ -278,9 +289,7 @@ export const RemitGame = () => {
         {/* Top Cabinet Header */}
         <header className="shrink-0 h-11 px-3 border-b-2 border-zinc-800 flex items-center justify-between bg-[#121216]">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-base font-black tracking-[0.22em] text-zinc-100">
-              REMIT
-            </span>
+            <RemitWordmark className="text-base text-zinc-100" />
             <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 bg-zinc-800 text-zinc-300 border border-zinc-700">
               {mode}
             </span>
@@ -372,8 +381,8 @@ export const RemitGame = () => {
             <div className="absolute inset-0 bg-[#09090b]/90 flex items-center justify-center p-4">
               <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 text-center space-y-4">
                 <div>
-                  <h1 className="font-mono text-3xl font-black tracking-[0.25em] text-zinc-100">
-                    REMIT
+                  <h1 className="text-3xl text-zinc-100">
+                    <RemitWordmark />
                   </h1>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mt-1">
                     Think forward. Type backward.
@@ -382,12 +391,16 @@ export const RemitGame = () => {
 
                 <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                   <div className="p-2 border-2 border-b-4 border-emerald-500 border-b-emerald-800 bg-emerald-950 text-emerald-200">
-                    <div className="font-bold">MUSIC →</div>
-                    <div className="text-[10px] text-emerald-300/80 mt-0.5">TYPE: MUSIC</div>
+                    <div className="font-bold">{mode === 'classic' ? 'MUSIC →' : '7 + 5 →'}</div>
+                    <div className="text-[10px] text-emerald-300/80 mt-0.5">
+                      {mode === 'classic' ? 'TYPE: MUSIC' : 'TYPE: 12'}
+                    </div>
                   </div>
                   <div className="p-2 border-2 border-b-4 border-rose-500 border-b-rose-800 bg-rose-950 text-rose-200">
-                    <div className="font-bold">← TIMER</div>
-                    <div className="text-[10px] text-rose-300/80 mt-0.5">TYPE: REMIT</div>
+                    <div className="font-bold">{mode === 'classic' ? '← TIMER' : '← 8 × 3'}</div>
+                    <div className="text-[10px] text-rose-300/80 mt-0.5">
+                      {mode === 'classic' ? 'TYPE: REMIT' : 'TYPE: 42'}
+                    </div>
                   </div>
                 </div>
 
