@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getDailyChallenge } from '../../shared/daily';
+import { getDailyChallenge, WEEKLY_SCHEDULE } from '../../shared/daily';
 import { generatePrompt, reverseString } from '../../shared/generator';
 import { createPrng, getDailySeed } from '../../shared/prng';
 import type { Block, GameMode, GameStatus, RunStats } from '../../shared/types';
@@ -538,12 +538,34 @@ export const RemitGame = () => {
                   type="button"
                   aria-label="Play"
                   onClick={() => startRound(mode)}
-                  className="group relative w-28 h-20 rounded-xl bg-zinc-900 border-2 border-zinc-700 border-b-[6px] border-b-zinc-950 p-1.5 hover:border-emerald-500/70 active:translate-y-[3px] active:border-b-[3px] transition-all cursor-pointer shadow-lg shadow-black/60"
+                  className="group relative w-28 h-20 rounded-xl bg-zinc-700 border border-zinc-500/80 border-b-[6px] border-b-zinc-600 p-1.5 pb-2 hover:border-emerald-400/70 active:translate-y-[3px] active:border-b-[3px] transition-all cursor-pointer shadow-lg shadow-black/70"
                 >
-                  <div className="w-full h-full rounded-lg bg-zinc-800 border border-zinc-600/70 group-hover:bg-zinc-750 flex items-center justify-center text-emerald-400 group-hover:text-emerald-300">
+                  <div className="w-full h-full rounded-lg bg-zinc-800 border border-zinc-500/50 group-hover:bg-zinc-750 flex items-center justify-center text-emerald-400 group-hover:text-emerald-300">
                     <PlayIcon />
                   </div>
                 </button>
+
+                {mode === 'daily' && (
+                  <div className="flex items-center gap-1.5 pt-1" title="Weekly Daily Rotation">
+                    {WEEKLY_SCHEDULE.map((item) => {
+                      const isToday = item.label === dailyChallenge.dayLabel;
+                      return (
+                        <div
+                          key={item.label}
+                          title={`${item.label}: ${item.title} — ${item.subtitle}`}
+                          className={`w-7 py-1 rounded-sm font-mono text-[10px] leading-tight text-center border ${
+                            isToday
+                              ? 'border-emerald-500/70 bg-emerald-950/60 text-emerald-300 font-bold'
+                              : 'border-zinc-800 bg-zinc-900/50 text-zinc-600'
+                          }`}
+                        >
+                          <div>{item.short}</div>
+                          <div className="text-[9px] opacity-80">{item.icon}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="font-mono text-[11px] text-zinc-600 space-y-1 pointer-events-none">
                   <div>
@@ -648,12 +670,32 @@ export const RemitGame = () => {
                   <li>
                     <span className="text-rose-400 font-bold">RED (←)</span>: Type backward.
                   </li>
-                  <li>
-                    <span className="text-zinc-100 font-bold">DAILY</span>: New rule modifier & theme every UTC day.
-                  </li>
                   <li>Matches clear automatically—no Enter key needed.</li>
                   <li>Missed blocks vanish with zero penalty.</li>
                 </ul>
+                <div className="border-t border-zinc-800 pt-2.5 space-y-1">
+                  <p className="text-[10px] uppercase tracking-wider text-zinc-500">
+                    Daily Rotation
+                  </p>
+                  <div className="grid grid-cols-1 gap-1 text-[11px]">
+                    {WEEKLY_SCHEDULE.map((item) => (
+                      <div
+                        key={item.label}
+                        className={`flex items-center justify-between px-1.5 py-0.5 rounded ${
+                          item.label === dailyChallenge.dayLabel
+                            ? 'bg-emerald-950/50 text-emerald-300'
+                            : 'text-zinc-400'
+                        }`}
+                      >
+                        <span>
+                          <span className="inline-block w-8 text-zinc-500">{item.label}</span>
+                          <span className="font-bold">{item.title}</span>
+                        </span>
+                        <span className="text-[10px] text-zinc-500">{item.icon}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           )}

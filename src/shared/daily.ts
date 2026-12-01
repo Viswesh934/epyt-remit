@@ -237,6 +237,23 @@ const WEEKLY_ROTATION: Record<number, ModifierSpec> = {
 
 const DAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const;
 
+export const WEEKLY_SCHEDULE: readonly {
+  weekday: number;
+  short: string;
+  label: string;
+  icon: string;
+  title: string;
+  subtitle: string;
+}[] = [
+  { weekday: 1, short: 'M', label: 'MON', icon: 'Aa', title: 'Brain Flip', subtitle: 'Forward & reverse words' },
+  { weekday: 2, short: 'T', label: 'TUE', icon: '42', title: 'Number Crunch', subtitle: 'Forward & reverse math' },
+  { weekday: 3, short: 'W', label: 'WED', icon: '⇄', title: 'Identity Crisis', subtitle: 'Blocks flip direction mid-fall' },
+  { weekday: 4, short: 'T', label: 'THU', icon: 'A_E', title: 'Missing Pieces', subtitle: 'Type full word for masked clues' },
+  { weekday: 5, short: 'F', label: 'FRI', icon: 'A+2', title: 'Double Trouble', subtitle: 'Words & math mixed' },
+  { weekday: 6, short: 'S', label: 'SAT', icon: '↔', title: 'False Friends', subtitle: 'Reversible word pairs' },
+  { weekday: 0, short: 'S', label: 'SUN', icon: '∞', title: 'Overload', subtitle: 'All rules mixed' },
+];
+
 const ROTATING_THEMES: readonly { id: DailyThemeId; label: string }[] = [
   { id: 'space', label: 'Space' },
   { id: 'programming', label: 'Programming' },

@@ -56,10 +56,10 @@ export const VirtualKeyboard = ({
                 e.preventDefault();
                 handlePress();
               }}
-              className={`h-11 rounded font-mono text-lg font-bold border border-b-[3px] transition-transform active:translate-y-[2px] active:border-b cursor-pointer disabled:opacity-40 ${
+              className={`h-11 rounded font-mono text-lg font-bold border border-b-[4px] transition-transform active:translate-y-[2px] active:border-b-2 cursor-pointer disabled:opacity-40 ${
                 isClear || isBack
-                  ? 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
-                  : 'bg-zinc-800/95 text-zinc-100 border-zinc-600/80 border-b-zinc-950 hover:bg-zinc-700'
+                  ? 'bg-zinc-800 text-zinc-300 border-zinc-600/80 border-b-zinc-600 hover:bg-zinc-700'
+                  : 'bg-zinc-800 text-zinc-100 border-zinc-600/90 border-b-zinc-600 hover:bg-zinc-700'
               }`}
             >
               {key}
@@ -101,7 +101,7 @@ export const VirtualKeyboard = ({
                 e.preventDefault();
                 if (!disabled) onChar(letter);
               }}
-              className="flex-1 max-w-[40px] h-10 rounded bg-zinc-800 text-zinc-100 border border-zinc-600/80 border-b-[3px] border-b-zinc-950 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b transition-transform cursor-pointer disabled:opacity-40"
+              className="flex-1 max-w-[40px] h-10 rounded bg-zinc-800 text-zinc-100 border border-zinc-600/90 border-b-[4px] border-b-zinc-600 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer disabled:opacity-40"
             >
               {letter}
             </button>
@@ -115,7 +115,7 @@ export const VirtualKeyboard = ({
                 e.preventDefault();
                 if (!disabled) onBackspace();
               }}
-              className="px-2.5 h-10 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 border-b-[3px] border-b-zinc-950 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b transition-transform cursor-pointer disabled:opacity-40"
+              className="px-2.5 h-10 rounded bg-zinc-800 text-zinc-300 border border-zinc-600/80 border-b-[4px] border-b-zinc-600 font-mono text-sm font-bold hover:bg-zinc-700 active:bg-zinc-600 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer disabled:opacity-40"
             >
               ⌫
             </button>
