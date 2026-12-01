@@ -68,7 +68,14 @@ const RemitWordmark = ({ className = '' }: { className?: string }) => (
 );
 
 export const RemitGame = () => {
-  const dailyChallenge = useMemo(() => getDailyChallenge(), []);
+  const [devDayOffset, setDevDayOffset] = useState<number>(0);
+  const dailyChallenge = useMemo(() => {
+    const base = new Date();
+    if (import.meta.env.DEV && devDayOffset !== 0) {
+      base.setUTCDate(base.getUTCDate() + devDayOffset);
+    }
+    return getDailyChallenge(base);
+  }, [devDayOffset]);
   const [mode, setMode] = useState<GameMode>('daily');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showVirtualKeyboard, setShowVirtualKeyboard] = useState(true);
@@ -731,6 +738,47 @@ export const RemitGame = () => {
                       {showVirtualKeyboard ? 'ON' : 'OFF'}
                     </button>
                   </div>
+
+                  {import.meta.env.DEV && (
+                    <div className="border-t border-zinc-800 pt-3 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-zinc-500 uppercase text-[10px]">
+                          Dev Day Preview
+                        </span>
+                        <span className="text-emerald-400 text-[10px]">
+                          +{devDayOffset}d ({dailyChallenge.dayLabel})
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-7 gap-1">
+                        {[0, 1, 2, 3, 4, 5, 6].map((offset) => {
+                          const d = new Date();
+                          d.setUTCDate(d.getUTCDate() + offset);
+                          const info = getDailyChallenge(d);
+                          return (
+                            <button
+                              key={offset}
+                              type="button"
+                              onClick={() => {
+                                setDevDayOffset(offset);
+                                setStatus('ready');
+                                setBuffer('');
+                                setBlocks([]);
+                                blocksRef.current = [];
+                                setTimeLeftMs(ROUND_DURATION_MS);
+                              }}
+                              className={`py-1 text-[10px] border cursor-pointer ${
+                                devDayOffset === offset
+                                  ? 'bg-emerald-500 text-zinc-950 border-emerald-400 font-bold'
+                                  : 'bg-zinc-800 text-zinc-300 border-zinc-700'
+                              }`}
+                            >
+                              {info.dayLabel.slice(0, 2)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
