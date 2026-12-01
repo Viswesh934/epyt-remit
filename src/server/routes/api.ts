@@ -351,6 +351,31 @@ api.get('/leaderboard', async (c) => {
   });
 });
 
+const getEarnedTitles = (body: ShareScoreRequest): string[] => {
+  const titles: string[] = [];
+  if (body.dailyRank === 1) titles.push('👑 Daily Leader');
+  if (body.streak >= 7) {
+    titles.push(`🔥 ${body.streak}-Day Regular`);
+  } else if (body.streak >= 3) {
+    titles.push(`🔥 ${body.streak}-Day Streak`);
+  }
+  if (body.accuracyPct === 100 && body.score >= 8) {
+    titles.push('🎯 Laser Focus');
+  } else if (body.accuracyPct >= 90 && body.score >= 8) {
+    titles.push('🧠 Calm Mind');
+  }
+  if (body.reverseCleared > body.forwardCleared && body.reverseCleared >= 6) {
+    titles.push('🪞 Mirror Brain');
+  }
+  if (body.score >= 30) {
+    titles.push('⚡ Flow State');
+  }
+  if (titles.length === 0) {
+    titles.push('✨ Daily Challenger');
+  }
+  return titles.slice(0, 3);
+};
+
 api.post('/share', async (c) => {
   const { postId } = context;
   if (!postId) {
@@ -362,9 +387,11 @@ api.post('/share', async (c) => {
   const dayStr = String(body.dayNumber).padStart(3, '0');
   const rankPart = body.dailyRank ? ` · Rank #${body.dailyRank}` : '';
   const streakPart = body.streak > 0 ? ` · Streak: ${body.streak}d` : '';
+  const titles = getEarnedTitles(body);
 
   const text = [
     `**RƎMIT #${dayStr} — ${body.title}** (u/${username})`,
+    `Title: **${titles.join(' · ')}**`,
     `Score: **${body.score}**${rankPart}${streakPart}`,
     `→ ${body.forwardCleared} | ← ${body.reverseCleared} | ${body.accuracyPct}% accuracy`,
   ].join('\n\n');
