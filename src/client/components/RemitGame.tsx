@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { generatePrompt } from '../../shared/generator';
 import { createPrng, getDailySeed, getUtcDateKey } from '../../shared/prng';
 import type { Block, GameMode, GameStatus, RunStats } from '../../shared/types';
+import { soundEngine } from '../audio/sound';
 import { VirtualKeyboard } from './VirtualKeyboard';
 
 const ROUND_DURATION_MS = 60_000;
@@ -62,6 +63,7 @@ const RemitWordmark = ({ className = '' }: { className?: string }) => (
 export const RemitGame = () => {
   const [mode, setMode] = useState<GameMode>('classic');
   const [isDaily, setIsDaily] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [showVirtualKeyboard, setShowVirtualKeyboard] = useState(true);
   const [status, setStatus] = useState<GameStatus>('ready');
   const [timeLeftMs, setTimeLeftMs] = useState(ROUND_DURATION_MS);
@@ -164,6 +166,7 @@ export const RemitGame = () => {
       setTimeLeftMs(remaining);
 
       if (remaining <= 0) {
+        soundEngine.playGameOver();
         setStatus('gameover');
         return;
       }
@@ -207,7 +210,14 @@ export const RemitGame = () => {
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    const hasTargetMatch =
+    buffer.length > 0 &&
+    blocks.some((b) => !b.clearing && b.answer.startsWith(buffer));
+  const hasDeadBuffer = status === 'playing' && buffer.length > 0 && !hasTargetMatch;
+  const totalSeen = stats.score + stats.missed;
+  const accuracyPct = totalSeen > 0 ? Math.round((stats.score / totalSeen) * 100) : 100;
+
+  return () => cancelAnimationFrame(rafId);
   }, [mode, spawnBlock, status]);
 
   const applyInputBuffer = useCallback(
@@ -228,6 +238,7 @@ export const RemitGame = () => {
         );
         setBlocks([...blocksRef.current]);
         setBuffer('');
+        soundEngine.playSolve(matched.direction);
         const nextScore = stats.score + 1;
         scoreRef.current = nextScore;
         setStats((prev) => ({
@@ -253,6 +264,7 @@ export const RemitGame = () => {
       if (status !== 'playing') return;
       const maxLen = mode === 'math' ? 3 : 10;
       if (buffer.length >= maxLen) return;
+      soundEngine.playKeyTap();
       applyInputBuffer(buffer + char.toUpperCase());
     },
     [applyInputBuffer, buffer, mode, status]
@@ -260,13 +272,15 @@ export const RemitGame = () => {
 
   const handleBackspace = useCallback(() => {
     if (status !== 'playing' || buffer.length === 0) return;
+    soundEngine.playKeyTap();
     setBuffer((prev) => prev.slice(0, -1));
   }, [buffer.length, status]);
 
   const handleClear = useCallback(() => {
     if (status !== 'playing') return;
+    if (buffer.length > 0) soundEngine.playKeyTap();
     setBuffer('');
-  }, [status]);
+  }, [buffer.length, status]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -315,6 +329,13 @@ export const RemitGame = () => {
     blocksRef.current = [];
     setTimeLeftMs(ROUND_DURATION_MS);
   };
+
+  const hasTargetMatch =
+    buffer.length > 0 &&
+    blocks.some((b) => !b.clearing && b.answer.startsWith(buffer));
+  const hasDeadBuffer = status === 'playing' && buffer.length > 0 && !hasTargetMatch;
+  const totalSeen = stats.score + stats.missed;
+  const accuracyPct = totalSeen > 0 ? Math.round((stats.score / totalSeen) * 100) : 100;
 
   return (
     <div className="h-dvh w-full bg-[#070709] text-zinc-100 flex flex-col overflow-hidden select-none">
@@ -418,6 +439,8 @@ export const RemitGame = () => {
 
           {blocks.map((block) => {
             const isForward = block.direction === 'forward';
+            const isTargeted =
+              buffer.length > 0 && !block.clearing && block.answer.startsWith(buffer);
             return (
               <div
                 key={block.id}
@@ -425,11 +448,13 @@ export const RemitGame = () => {
                   left: `${block.xPercent}%`,
                   transform: `translate3d(-50%, ${block.y}px, 0)`,
                 }}
-                className={`absolute top-0 px-3 py-1.5 rounded-sm border-2 border-b-4 font-mono text-base sm:text-lg font-extrabold tracking-widest whitespace-nowrap ${
+                className={`absolute top-0 px-3 py-1.5 rounded-sm border-2 border-b-4 font-mono text-base sm:text-lg font-extrabold tracking-widest whitespace-nowrap transition-shadow ${
                   isForward
                     ? 'bg-emerald-950 border-emerald-500 border-b-emerald-800 text-emerald-200'
                     : 'bg-rose-950 border-rose-500 border-b-rose-800 text-rose-200'
-                } ${block.clearing ? 'animate-block-dissolve' : ''}`}
+                } ${isTargeted ? 'ring-2 ring-zinc-100/80' : ''} ${
+                  block.clearing ? 'animate-block-dissolve' : ''
+                }`}
               >
                 <span className="inline-flex items-center gap-1.5">
                   {!isForward && <span aria-hidden="true">←</span>}
@@ -440,45 +465,46 @@ export const RemitGame = () => {
             );
           })}
 
-          {/* Start Overlay */}
+          {/* Blended Calm Start State */}
           {status === 'ready' && overlay === 'none' && (
-            <div className="absolute inset-0 bg-[#09090b]/90 flex items-center justify-center p-4">
-              <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 text-center space-y-4">
-                <div>
-                  <h1 className="text-3xl text-zinc-100">
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+              <div className="max-w-xs space-y-5">
+                <div className="space-y-1.5">
+                  <h1 className="text-4xl text-zinc-100">
                     <RemitWordmark />
                   </h1>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mt-1">
+                  <p className="font-mono text-xs uppercase tracking-[0.18em] text-zinc-400">
                     Think forward. Type backward.
                   </p>
                 </div>
 
-                <div className="space-y-1.5">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
-                    How It Works
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 text-xs font-mono pointer-events-none">
-                    <div className="p-2 border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 rounded-sm">
-                      <div className="font-bold">{mode === 'classic' ? 'MUSIC →' : '7 + 5 →'}</div>
-                      <div className="text-[10px] text-emerald-300/80 mt-0.5">
-                        {mode === 'classic' ? 'TYPE: MUSIC' : 'TYPE: 12'}
-                      </div>
-                    </div>
-                    <div className="p-2 border border-rose-500/40 bg-rose-950/40 text-rose-200 rounded-sm">
-                      <div className="font-bold">{mode === 'classic' ? '← TIMER' : '← 8 × 3'}</div>
-                      <div className="text-[10px] text-rose-300/80 mt-0.5">
-                        {mode === 'classic' ? 'TYPE: REMIT' : 'TYPE: 42'}
-                      </div>
-                    </div>
+                <div className="font-mono text-xs text-zinc-400 space-y-1.5">
+                  <div>
+                    <span className="text-emerald-400 font-bold">
+                      {mode === 'classic' ? 'MUSIC →' : '7 + 5 →'}
+                    </span>{' '}
+                    <span className="text-zinc-500">type</span>{' '}
+                    <span className="text-zinc-200 font-semibold">
+                      {mode === 'classic' ? 'MUSIC' : '12'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-rose-400 font-bold">
+                      {mode === 'classic' ? '← TIMER' : '← 8 × 3'}
+                    </span>{' '}
+                    <span className="text-zinc-500">type</span>{' '}
+                    <span className="text-zinc-200 font-semibold">
+                      {mode === 'classic' ? 'REMIT' : '42'}
+                    </span>
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => startRound(mode, isDaily)}
-                  className="w-full py-2.5 bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
+                  className="w-44 py-2.5 bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-widest hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
                 >
-                  Start 60s Run
+                  Play
                 </button>
               </div>
             </div>
@@ -500,12 +526,15 @@ export const RemitGame = () => {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                <div className="grid grid-cols-3 gap-2 text-xs font-mono">
                   <div className="p-2 bg-zinc-900 border border-zinc-800 text-emerald-400 font-bold">
                     → {stats.forwardCleared}
                   </div>
                   <div className="p-2 bg-zinc-900 border border-zinc-800 text-rose-400 font-bold">
                     ← {stats.reverseCleared}
+                  </div>
+                  <div className="p-2 bg-zinc-900 border border-zinc-800 text-zinc-200 font-bold">
+                    {accuracyPct}%
                   </div>
                 </div>
 
@@ -646,6 +675,25 @@ export const RemitGame = () => {
                   </div>
 
                   <div className="flex items-center justify-between">
+                    <span className="text-zinc-400 uppercase">Sound</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !soundEnabled;
+                        setSoundEnabled(next);
+                        soundEngine.setEnabled(next);
+                      }}
+                      className={`px-2.5 py-1 border cursor-pointer ${
+                        soundEnabled
+                          ? 'bg-zinc-100 text-zinc-950 border-zinc-200 font-bold'
+                          : 'bg-zinc-800 text-zinc-300 border-zinc-700'
+                      }`}
+                    >
+                      {soundEnabled ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between">
                     <span className="text-zinc-400 uppercase">Keypad</span>
                     <button
                       type="button"
@@ -668,9 +716,21 @@ export const RemitGame = () => {
         {/* Input Tray + Mechanical Keycaps */}
         <footer className="shrink-0 px-3 py-2.5 border-t-2 border-zinc-800 bg-[#121216] space-y-2">
           <div className="flex items-center justify-center gap-2">
-            <div className="min-w-[170px] h-9 px-3 bg-[#09090b] border-2 border-zinc-800 flex items-center justify-center font-mono text-base font-bold tracking-[0.22em] text-zinc-100">
+            <div
+              className={`min-w-[170px] h-9 px-3 bg-[#09090b] border-2 flex items-center justify-center font-mono text-base font-bold tracking-[0.22em] transition-colors ${
+                hasDeadBuffer
+                  ? 'border-rose-500/70 text-rose-300'
+                  : 'border-zinc-800 text-zinc-100'
+              }`}
+            >
               <span>{buffer}</span>
-              <span className="text-emerald-400 animate-pulse">_</span>
+              <span
+                className={`animate-pulse ${
+                  hasDeadBuffer ? 'text-rose-400' : 'text-emerald-400'
+                }`}
+              >
+                _
+              </span>
             </div>
             {buffer.length > 0 && (
               <button
