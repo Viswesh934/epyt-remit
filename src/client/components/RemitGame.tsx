@@ -15,6 +15,32 @@ const formatTime = (ms: number): string => {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 };
 
+const CloseIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
+    <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+  </svg>
+);
+
+const SettingsIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      d="M7.84 1.804A1 1 0 0 1 8.82 1h2.36a1 1 0 0 1 .98.804l.331 1.652a6.993 6.993 0 0 1 1.929 1.115l1.598-.54a1 1 0 0 1 1.186.447l1.18 2.044a1 1 0 0 1-.205 1.251l-1.267 1.113a7.047 7.047 0 0 1 0 2.228l1.267 1.113a1 1 0 0 1 .206 1.25l-1.18 2.045a1 1 0 0 1-1.187.447l-1.598-.54a6.993 6.993 0 0 1-1.929 1.115l-.33 1.652a1 1 0 0 1-.98.804H8.82a1 1 0 0 1-.98-.804l-.331-1.652a6.993 6.993 0 0 1-1.929-1.115l-1.598.54a1 1 0 0 1-1.186-.447l-1.18-2.044a1 1 0 0 1 .205-1.251l1.267-1.114a7.05 7.05 0 0 1 0-2.227L1.821 7.773a1 1 0 0 1-.206-1.25l1.18-2.045a1 1 0 0 1 1.187-.447l1.598.54A6.993 6.993 0 0 1 7.51 3.456l.33-1.652ZM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
+
+const HelpIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM8.94 6.94a.75.75 0 1 1-1.061-1.061 3 3 0 1 1 2.871 5.026v.345a.75.75 0 0 1-1.5 0v-.5c0-.72.57-1.172 1.081-1.287A1.5 1.5 0 1 0 8.94 6.94ZM10 15a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
+
 const RemitWordmark = ({ className = '' }: { className?: string }) => (
   <span className={`inline-flex items-baseline font-mono font-black tracking-[0.22em] ${className}`}>
     <span>R</span>
@@ -288,14 +314,14 @@ export const RemitGame = () => {
       <div className="flex-1 min-h-0 w-full max-w-xl mx-auto flex flex-col border-x-2 border-zinc-800 bg-[#0d0d10]">
         {/* Top Cabinet Header */}
         <header className="shrink-0 h-11 px-3 border-b-2 border-zinc-800 flex items-center justify-between bg-[#121216]">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <RemitWordmark className="text-base text-zinc-100" />
-            <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 bg-zinc-800 text-zinc-300 border border-zinc-700">
-              {mode}
+            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+              / {mode}
             </span>
             {isDaily && (
               <span className="hidden sm:inline-block text-[10px] font-mono text-zinc-500">
-                {getUtcDateKey()}
+                · {getUtcDateKey()}
               </span>
             )}
           </div>
@@ -306,18 +332,18 @@ export const RemitGame = () => {
               onClick={() => setOverlay(overlay === 'settings' ? 'none' : 'settings')}
               title="Settings"
               aria-label="Settings"
-              className="w-8 h-8 flex items-center justify-center rounded bg-zinc-800 border border-zinc-700 border-b-2 border-b-zinc-950 text-xs font-mono hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
+              className="w-8 h-8 flex items-center justify-center rounded bg-zinc-800 border border-zinc-700 border-b-2 border-b-zinc-950 text-zinc-200 hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
             >
-              ⚙
+              <SettingsIcon />
             </button>
             <button
               type="button"
               onClick={() => setOverlay(overlay === 'help' ? 'none' : 'help')}
               title="How to play"
               aria-label="How to play"
-              className="w-8 h-8 flex items-center justify-center rounded bg-zinc-800 border border-zinc-700 border-b-2 border-b-zinc-950 text-xs font-mono font-bold hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
+              className="w-8 h-8 flex items-center justify-center rounded bg-zinc-800 border border-zinc-700 border-b-2 border-b-zinc-950 text-zinc-200 hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
             >
-              ?
+              <HelpIcon />
             </button>
           </div>
         </header>
@@ -389,44 +415,54 @@ export const RemitGame = () => {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                  <div className="p-2 border-2 border-b-4 border-emerald-500 border-b-emerald-800 bg-emerald-950 text-emerald-200">
-                    <div className="font-bold">{mode === 'classic' ? 'MUSIC →' : '7 + 5 →'}</div>
-                    <div className="text-[10px] text-emerald-300/80 mt-0.5">
-                      {mode === 'classic' ? 'TYPE: MUSIC' : 'TYPE: 12'}
+                <div className="space-y-1.5">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                    How It Works
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-xs font-mono pointer-events-none">
+                    <div className="p-2 border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 rounded-sm">
+                      <div className="font-bold">{mode === 'classic' ? 'MUSIC →' : '7 + 5 →'}</div>
+                      <div className="text-[10px] text-emerald-300/80 mt-0.5">
+                        {mode === 'classic' ? 'TYPE: MUSIC' : 'TYPE: 12'}
+                      </div>
                     </div>
-                  </div>
-                  <div className="p-2 border-2 border-b-4 border-rose-500 border-b-rose-800 bg-rose-950 text-rose-200">
-                    <div className="font-bold">{mode === 'classic' ? '← TIMER' : '← 8 × 3'}</div>
-                    <div className="text-[10px] text-rose-300/80 mt-0.5">
-                      {mode === 'classic' ? 'TYPE: REMIT' : 'TYPE: 42'}
+                    <div className="p-2 border border-rose-500/40 bg-rose-950/40 text-rose-200 rounded-sm">
+                      <div className="font-bold">{mode === 'classic' ? '← TIMER' : '← 8 × 3'}</div>
+                      <div className="text-[10px] text-rose-300/80 mt-0.5">
+                        {mode === 'classic' ? 'TYPE: REMIT' : 'TYPE: 42'}
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => switchMode('classic')}
-                    className={`py-1.5 font-mono text-xs font-bold uppercase border border-b-[3px] cursor-pointer ${
-                      mode === 'classic'
-                        ? 'bg-zinc-100 text-zinc-950 border-zinc-300 border-b-zinc-500'
-                        : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950'
-                    }`}
-                  >
-                    Classic
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => switchMode('math')}
-                    className={`py-1.5 font-mono text-xs font-bold uppercase border border-b-[3px] cursor-pointer ${
-                      mode === 'math'
-                        ? 'bg-zinc-100 text-zinc-950 border-zinc-300 border-b-zinc-500'
-                        : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950'
-                    }`}
-                  >
-                    Math
-                  </button>
+                <div className="space-y-1.5">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                    Select Mode
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => switchMode('classic')}
+                      className={`py-1.5 rounded font-mono text-xs font-bold uppercase border border-b-[3px] active:translate-y-[1px] cursor-pointer ${
+                        mode === 'classic'
+                          ? 'bg-zinc-100 text-zinc-950 border-zinc-300 border-b-zinc-500'
+                          : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
+                      }`}
+                    >
+                      Classic
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchMode('math')}
+                      className={`py-1.5 rounded font-mono text-xs font-bold uppercase border border-b-[3px] active:translate-y-[1px] cursor-pointer ${
+                        mode === 'math'
+                          ? 'bg-zinc-100 text-zinc-950 border-zinc-300 border-b-zinc-500'
+                          : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
+                      }`}
+                    >
+                      Math
+                    </button>
+                  </div>
                 </div>
 
                 <button
@@ -478,16 +514,23 @@ export const RemitGame = () => {
 
           {/* Help Overlay */}
           {overlay === 'help' && (
-            <div className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-4">
-              <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 space-y-3 text-xs font-mono">
+            <div
+              onClick={() => setOverlay('none')}
+              className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-4"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 space-y-3 text-xs font-mono"
+              >
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
                   <h2 className="font-bold text-sm uppercase tracking-wider">Rules</h2>
                   <button
                     type="button"
+                    aria-label="Close rules"
                     onClick={() => setOverlay('none')}
-                    className="px-2 py-0.5 bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer"
+                    className="w-7 h-7 flex items-center justify-center rounded bg-zinc-800 border border-zinc-700 text-zinc-300 hover:bg-zinc-700 cursor-pointer"
                   >
-                    ESC
+                    <CloseIcon />
                   </button>
                 </div>
                 <ul className="space-y-2 text-zinc-300 leading-relaxed">
@@ -507,16 +550,23 @@ export const RemitGame = () => {
 
           {/* Settings Overlay */}
           {overlay === 'settings' && (
-            <div className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-4">
-              <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 space-y-4 text-xs font-mono">
+            <div
+              onClick={() => setOverlay('none')}
+              className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-4"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 space-y-4 text-xs font-mono"
+              >
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
                   <h2 className="font-bold text-sm uppercase tracking-wider">Settings</h2>
                   <button
                     type="button"
+                    aria-label="Close settings"
                     onClick={() => setOverlay('none')}
-                    className="px-2 py-0.5 bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer"
+                    className="w-7 h-7 flex items-center justify-center rounded bg-zinc-800 border border-zinc-700 text-zinc-300 hover:bg-zinc-700 cursor-pointer"
                   >
-                    DONE
+                    <CloseIcon />
                   </button>
                 </div>
 

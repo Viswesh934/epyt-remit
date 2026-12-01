@@ -17,11 +17,11 @@ export const Splash = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-          <div className="p-2 border-2 border-b-4 border-emerald-500 border-b-emerald-800 bg-emerald-950 text-emerald-200 font-bold">
+        <div className="grid grid-cols-2 gap-2 text-xs font-mono pointer-events-none">
+          <div className="p-2 border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 font-bold rounded-sm">
             MUSIC →
           </div>
-          <div className="p-2 border-2 border-b-4 border-rose-500 border-b-rose-800 bg-rose-950 text-rose-200 font-bold">
+          <div className="p-2 border border-rose-500/40 bg-rose-950/40 text-rose-200 font-bold rounded-sm">
             ← TIMER
           </div>
         </div>
