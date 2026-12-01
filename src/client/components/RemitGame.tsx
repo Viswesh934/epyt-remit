@@ -210,14 +210,7 @@ export const RemitGame = () => {
     };
 
     rafId = requestAnimationFrame(tick);
-    const hasTargetMatch =
-    buffer.length > 0 &&
-    blocks.some((b) => !b.clearing && b.answer.startsWith(buffer));
-  const hasDeadBuffer = status === 'playing' && buffer.length > 0 && !hasTargetMatch;
-  const totalSeen = stats.score + stats.missed;
-  const accuracyPct = totalSeen > 0 ? Math.round((stats.score / totalSeen) * 100) : 100;
-
-  return () => cancelAnimationFrame(rafId);
+    return () => cancelAnimationFrame(rafId);
   }, [mode, spawnBlock, status]);
 
   const applyInputBuffer = useCallback(
