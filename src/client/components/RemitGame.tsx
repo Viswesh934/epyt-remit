@@ -52,6 +52,12 @@ const ClockIcon = () => (
   </svg>
 );
 
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className="w-9 h-9 translate-x-0.5" aria-hidden="true">
+    <path d="M8 5.14v14l11-7-11-7Z" />
+  </svg>
+);
+
 const RemitWordmark = ({ className = '' }: { className?: string }) => (
   <span className={`inline-flex items-baseline font-mono font-black tracking-[0.22em] ${className}`}>
     <span>R</span>
@@ -461,44 +467,39 @@ export const RemitGame = () => {
           {/* Blended Calm Start State */}
           {status === 'ready' && overlay === 'none' && (
             <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-              <div className="max-w-xs space-y-5">
-                <div className="space-y-1.5">
-                  <h1 className="text-4xl text-zinc-100">
+              <div className="max-w-xs flex flex-col items-center space-y-6">
+                <div className="space-y-1.5 pointer-events-none">
+                  <h1 className="text-4xl text-zinc-500/80">
                     <RemitWordmark />
                   </h1>
-                  <p className="font-mono text-xs uppercase tracking-[0.18em] text-zinc-400">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-600">
                     Think forward. Type backward.
                   </p>
                 </div>
 
-                <div className="font-mono text-xs text-zinc-400 space-y-1.5">
-                  <div>
-                    <span className="text-emerald-400 font-bold">
-                      {mode === 'classic' ? 'MUSIC →' : '7 + 5 →'}
-                    </span>{' '}
-                    <span className="text-zinc-500">type</span>{' '}
-                    <span className="text-zinc-200 font-semibold">
-                      {mode === 'classic' ? 'MUSIC' : '12'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-rose-400 font-bold">
-                      {mode === 'classic' ? '← TIMER' : '← 8 × 3'}
-                    </span>{' '}
-                    <span className="text-zinc-500">type</span>{' '}
-                    <span className="text-zinc-200 font-semibold">
-                      {mode === 'classic' ? 'REMIT' : '42'}
-                    </span>
-                  </div>
-                </div>
-
                 <button
                   type="button"
+                  aria-label="Play"
                   onClick={() => startRound(mode, isDaily)}
-                  className="w-44 py-2.5 bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-widest hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
+                  className="w-24 h-20 flex items-center justify-center rounded-xl bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 transition-transform cursor-pointer shadow-lg shadow-emerald-950/50"
                 >
-                  Play
+                  <PlayIcon />
                 </button>
+
+                <div className="font-mono text-[11px] text-zinc-600 space-y-1 pointer-events-none">
+                  <div>
+                    <span className="text-emerald-500/70 font-semibold">
+                      {mode === 'classic' ? 'MUSIC →' : '7 + 5 →'}
+                    </span>{' '}
+                    <span>{mode === 'classic' ? 'MUSIC' : '12'}</span>
+                  </div>
+                  <div>
+                    <span className="text-rose-500/70 font-semibold">
+                      {mode === 'classic' ? '← TIMER' : '← 8 × 3'}
+                    </span>{' '}
+                    <span>{mode === 'classic' ? 'REMIT' : '42'}</span>
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -531,22 +532,15 @@ export const RemitGame = () => {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => startRound(mode, isDaily)}
-                  className="w-full py-2.5 bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
-                >
-                  Play Again
-                </button>
-
-                <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-2">
                   <button
                     type="button"
-                    onClick={() => switchMode(mode === 'classic' ? 'math' : 'classic')}
-                    className="py-2 rounded bg-zinc-800 text-zinc-200 border border-zinc-700 border-b-[3px] border-b-zinc-950 font-mono text-xs font-bold uppercase hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
+                    onClick={() => startRound(mode, isDaily)}
+                    className="w-full py-2.5 bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
                   >
-                    Try {mode === 'classic' ? 'Math' : 'Classic'}
+                    Play Again
                   </button>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -556,7 +550,7 @@ export const RemitGame = () => {
                       blocksRef.current = [];
                       setTimeLeftMs(ROUND_DURATION_MS);
                     }}
-                    className="py-2 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 border-b-[3px] border-b-zinc-950 font-mono text-xs font-bold uppercase hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
+                    className="w-full py-2 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 border-b-[3px] border-b-zinc-950 font-mono text-xs font-bold uppercase hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
                   >
                     Menu
                   </button>
