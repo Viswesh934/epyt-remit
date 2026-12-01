@@ -123,7 +123,12 @@ export const RemitGame = () => {
   const isTodayDaily = dayOffset === 0;
   const [mode, setMode] = useState<GameMode>('daily');
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [showVirtualKeyboard, setShowVirtualKeyboard] = useState(true);
+  const [showVirtualKeyboard, setShowVirtualKeyboard] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    const isDesktop =
+      window.innerWidth >= 768 && window.matchMedia('(pointer: fine)').matches;
+    return !isDesktop;
+  });
   const [status, setStatus] = useState<GameStatus>('ready');
   const [timeLeftMs, setTimeLeftMs] = useState(ROUND_DURATION_MS);
   const [blocks, setBlocks] = useState<Block[]>([]);
@@ -539,7 +544,7 @@ export const RemitGame = () => {
   return (
     <div className="h-dvh w-full bg-[#070709] text-zinc-100 flex flex-col overflow-hidden select-none">
       {/* Arcade Cabinet Frame */}
-      <div className="flex-1 min-h-0 w-full max-w-xl mx-auto flex flex-col border-x-2 border-zinc-800 bg-[#0d0d10]">
+      <div className="flex-1 min-h-0 w-full max-w-xl md:max-w-3xl mx-auto flex flex-col sm:border-x-2 border-zinc-800 bg-[#0d0d10]">
         {/* Top Cabinet Header */}
         <header className="shrink-0 h-11 px-3 border-b-2 border-zinc-800 flex items-center justify-between bg-[#121216]">
           <div className="flex items-center gap-2">
@@ -737,36 +742,36 @@ export const RemitGame = () => {
 
           {/* Game Over Overlay */}
           {status === 'gameover' && overlay === 'none' && (
-            <div className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-4">
-              <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 text-center space-y-4">
+            <div className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-3">
+              <div className="w-full max-w-xs max-h-full overflow-y-auto border-2 border-zinc-700 bg-[#121216] p-4 text-center space-y-3">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-400">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400">
                     {mode === 'daily'
                       ? `REMIT #${String(dailyChallenge.dayNumber).padStart(3, '0')} · ${dailyChallenge.title}`
                       : 'Run Complete'}
                   </p>
-                  <div className="font-mono text-5xl font-black text-zinc-100 mt-1 tabular-nums">
+                  <div className="font-mono text-4xl font-black text-zinc-100 mt-0.5 tabular-nums">
                     {stats.score}
                   </div>
-                  <p className="font-mono text-[11px] text-zinc-400 mt-1 uppercase">
+                  <p className="font-mono text-[10px] text-zinc-400 mt-0.5 uppercase">
                     Best ({mode}): {bestScore[mode]}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-xs font-mono">
-                  <div className="p-2 bg-zinc-900 border border-zinc-800 text-emerald-400 font-bold">
+                <div className="grid grid-cols-3 gap-1.5 text-xs font-mono">
+                  <div className="p-1.5 bg-zinc-900 border border-zinc-800 text-emerald-400 font-bold">
                     → {stats.forwardCleared}
                   </div>
-                  <div className="p-2 bg-zinc-900 border border-zinc-800 text-rose-400 font-bold">
+                  <div className="p-1.5 bg-zinc-900 border border-zinc-800 text-rose-400 font-bold">
                     ← {stats.reverseCleared}
                   </div>
-                  <div className="p-2 bg-zinc-900 border border-zinc-800 text-zinc-200 font-bold">
+                  <div className="p-1.5 bg-zinc-900 border border-zinc-800 text-zinc-200 font-bold">
                     {accuracyPct}%
                   </div>
                 </div>
 
                 {mode === 'daily' && isTodayDaily && (
-                  <div className="p-2.5 bg-zinc-900/80 border border-zinc-800 space-y-2">
+                  <div className="p-2 bg-zinc-900/80 border border-zinc-800 space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] font-mono">
                       <span className="text-zinc-400">
                         RANK{' '}
@@ -780,10 +785,10 @@ export const RemitGame = () => {
                     </div>
                     <div className="flex items-center justify-between px-1">
                       {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, idx) => (
-                        <div key={idx} className="flex flex-col items-center gap-1">
+                        <div key={idx} className="flex flex-col items-center gap-0.5">
                           <span className="text-[9px] font-mono text-zinc-500">{d}</span>
                           <span
-                            className={`w-2.5 h-2.5 rounded-full border ${
+                            className={`w-2 h-2 rounded-full border ${
                               streak.weekDays[idx]
                                 ? 'bg-emerald-400 border-emerald-300'
                                 : 'bg-zinc-800 border-zinc-700'
@@ -796,46 +801,6 @@ export const RemitGame = () => {
                 )}
 
                 <div className="space-y-2">
-                  {mode === 'daily' && isTodayDaily && (
-                    <button
-                      type="button"
-                      disabled={sharing || shared}
-                      onClick={() => {
-                        setSharing(true);
-                        void fetch('/api/share', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            score: stats.score,
-                            forwardCleared: stats.forwardCleared,
-                            reverseCleared: stats.reverseCleared,
-                            accuracyPct,
-                            dayNumber: dailyChallenge.dayNumber,
-                            title: dailyChallenge.title,
-                            dailyRank,
-                            streak: streak.currentStreak,
-                          }),
-                        })
-                          .then(async (res) => {
-                            const data: ShareScoreResponse = await res.json();
-                            if (data.ok) {
-                              setShared(true);
-                              showToast('Score posted to comments!');
-                            } else {
-                              showToast(data.message ?? 'Could not post comment');
-                            }
-                          })
-                          .catch(() => {
-                            showToast('Could not post comment');
-                          })
-                          .finally(() => setSharing(false));
-                      }}
-                      className="w-full py-2 rounded bg-zinc-100 text-zinc-950 border border-zinc-300 border-b-[3px] border-b-zinc-500 font-mono text-xs font-bold uppercase hover:bg-white active:translate-y-[1px] cursor-pointer disabled:opacity-50"
-                    >
-                      {shared ? 'Shared to Comments ✓' : sharing ? 'Sharing...' : 'Share to Comments'}
-                    </button>
-                  )}
-
                   <button
                     type="button"
                     onClick={() => startRound(mode)}
@@ -844,19 +809,61 @@ export const RemitGame = () => {
                     Play Again
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStatus('ready');
-                      setBuffer('');
-                      setBlocks([]);
-                      blocksRef.current = [];
-                      setTimeLeftMs(ROUND_DURATION_MS);
-                    }}
-                    className="w-full py-2 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 border-b-[3px] border-b-zinc-950 font-mono text-xs font-bold uppercase hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
-                  >
-                    Menu
-                  </button>
+                  <div className={`grid gap-2 ${mode === 'daily' && isTodayDaily ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    {mode === 'daily' && isTodayDaily && (
+                      <button
+                        type="button"
+                        disabled={sharing || shared}
+                        onClick={() => {
+                          setSharing(true);
+                          void fetch('/api/share', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              score: stats.score,
+                              forwardCleared: stats.forwardCleared,
+                              reverseCleared: stats.reverseCleared,
+                              accuracyPct,
+                              dayNumber: dailyChallenge.dayNumber,
+                              title: dailyChallenge.title,
+                              dailyRank,
+                              streak: streak.currentStreak,
+                            }),
+                          })
+                            .then(async (res) => {
+                              const data: ShareScoreResponse = await res.json();
+                              if (data.ok) {
+                                setShared(true);
+                                showToast('Score posted to comments!');
+                              } else {
+                                showToast(data.message ?? 'Could not post comment');
+                              }
+                            })
+                            .catch(() => {
+                              showToast('Could not post comment');
+                            })
+                            .finally(() => setSharing(false));
+                        }}
+                        className="py-2 rounded bg-zinc-100 text-zinc-950 border border-zinc-300 border-b-[3px] border-b-zinc-500 font-mono text-[11px] font-bold uppercase hover:bg-white active:translate-y-[1px] cursor-pointer disabled:opacity-50"
+                      >
+                        {shared ? 'Shared ✓' : sharing ? 'Sharing...' : 'Share'}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatus('ready');
+                        setBuffer('');
+                        setBlocks([]);
+                        blocksRef.current = [];
+                        setTimeLeftMs(ROUND_DURATION_MS);
+                      }}
+                      className="py-2 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 border-b-[3px] border-b-zinc-950 font-mono text-[11px] font-bold uppercase hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
+                    >
+                      Menu
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1029,46 +1036,48 @@ export const RemitGame = () => {
         </main>
 
         {/* Input Tray + Mechanical Keycaps */}
-        <footer className="shrink-0 px-3 py-2.5 border-t-2 border-zinc-800 bg-[#121216] space-y-2">
-          <div className="flex items-center justify-center gap-2">
-            <div
-              className={`min-w-[170px] h-9 px-3 bg-[#09090b] border-2 flex items-center justify-center font-mono text-base font-bold tracking-[0.22em] transition-colors ${
-                hasDeadBuffer
-                  ? 'border-rose-500/70 text-rose-300'
-                  : 'border-zinc-800 text-zinc-100'
-              }`}
-            >
-              <span>{buffer}</span>
-              <span
-                className={`animate-pulse ${
-                  hasDeadBuffer ? 'text-rose-400' : 'text-emerald-400'
+        {status !== 'gameover' && (
+          <footer className="shrink-0 px-3 py-2.5 border-t-2 border-zinc-800 bg-[#121216] space-y-2">
+            <div className="flex items-center justify-center gap-2">
+              <div
+                className={`min-w-[170px] h-9 px-3 bg-[#09090b] border-2 flex items-center justify-center font-mono text-base font-bold tracking-[0.22em] transition-colors ${
+                  hasDeadBuffer
+                    ? 'border-rose-500/70 text-rose-300'
+                    : 'border-zinc-800 text-zinc-100'
                 }`}
               >
-                _
-              </span>
+                <span>{buffer}</span>
+                <span
+                  className={`animate-pulse ${
+                    hasDeadBuffer ? 'text-rose-400' : 'text-emerald-400'
+                  }`}
+                >
+                  _
+                </span>
+              </div>
+              {buffer.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="h-9 px-2.5 bg-zinc-800 border border-zinc-700 border-b-2 border-b-zinc-950 text-zinc-300 text-xs font-mono font-bold hover:bg-zinc-700 cursor-pointer"
+                >
+                  CLR
+                </button>
+              )}
             </div>
-            {buffer.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClear}
-                className="h-9 px-2.5 bg-zinc-800 border border-zinc-700 border-b-2 border-b-zinc-950 text-zinc-300 text-xs font-mono font-bold hover:bg-zinc-700 cursor-pointer"
-              >
-                CLR
-              </button>
-            )}
-          </div>
 
-          {showVirtualKeyboard && (
-            <VirtualKeyboard
-              usesAlpha={usesAlpha}
-              usesDigits={usesDigits}
-              disabled={status !== 'playing'}
-              onChar={handleChar}
-              onBackspace={handleBackspace}
-              onClear={handleClear}
-            />
-          )}
-        </footer>
+            {showVirtualKeyboard && (
+              <VirtualKeyboard
+                usesAlpha={usesAlpha}
+                usesDigits={usesDigits}
+                disabled={status !== 'playing'}
+                onChar={handleChar}
+                onBackspace={handleBackspace}
+                onClear={handleClear}
+              />
+            )}
+          </footer>
+        )}
       </div>
     </div>
   );
