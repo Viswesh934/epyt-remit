@@ -381,6 +381,10 @@ const getEarnedTitles = (body: ShareScoreRequest): string[] => {
     titles.push('⌨️ Keyboard Ghost');
   }
 
+  if (body.dailyRank !== null && body.dailyRank > 3 && body.score >= 5) {
+    titles.push('🐶 Underdog');
+  }
+
   if (titles.length === 0) {
     titles.push('🧠 Rewired');
   }
