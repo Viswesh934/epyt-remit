@@ -1,5 +1,5 @@
 import type { Direction, GameMode } from './types';
-import { CLASSIC_WORDS } from './words';
+import { getWordsInLengthRange } from './words';
 
 export type GeneratedPrompt = {
   content: string;
@@ -11,9 +11,19 @@ const reverseString = (value: string): string => {
   return value.split('').reverse().join('');
 };
 
-const generateClassicPrompt = (rng: () => number): GeneratedPrompt => {
-  const idx = Math.floor(rng() * CLASSIC_WORDS.length);
-  const word = CLASSIC_WORDS[idx] ?? 'REMIT';
+const getWordLengthRange = (score: number): [number, number] => {
+  if (score < 4) return [3, 3];
+  if (score < 10) return [3, 4];
+  if (score < 18) return [4, 5];
+  if (score < 26) return [5, 6];
+  return [5, 7];
+};
+
+const generateClassicPrompt = (rng: () => number, score: number): GeneratedPrompt => {
+  const [minLen, maxLen] = getWordLengthRange(score);
+  const candidates = getWordsInLengthRange(minLen, maxLen);
+  const idx = Math.floor(rng() * candidates.length);
+  const word = candidates[idx] ?? 'REMIT';
   const direction: Direction = rng() < 0.5 ? 'forward' : 'reverse';
   const answer = direction === 'forward' ? word : reverseString(word);
   return {
@@ -23,8 +33,13 @@ const generateClassicPrompt = (rng: () => number): GeneratedPrompt => {
   };
 };
 
-const generateMathPrompt = (rng: () => number): GeneratedPrompt => {
-  const ops = ['+', '-', '×', '÷'] as const;
+const generateMathPrompt = (rng: () => number, score: number): GeneratedPrompt => {
+  const ops =
+    score < 5
+      ? (['+', '-'] as const)
+      : score < 14
+        ? (['+', '-', '×'] as const)
+        : (['+', '-', '×', '÷'] as const);
   const op = ops[Math.floor(rng() * ops.length)] ?? '+';
 
   let a: number;
@@ -32,8 +47,9 @@ const generateMathPrompt = (rng: () => number): GeneratedPrompt => {
   let result: number;
 
   if (op === '+') {
-    a = 4 + Math.floor(rng() * 45);
-    b = 4 + Math.floor(rng() * 45);
+    const maxTerm = score < 5 ? 20 : 45;
+    a = 4 + Math.floor(rng() * maxTerm);
+    b = 4 + Math.floor(rng() * maxTerm);
     result = a + b;
     if (result < 10 || result > 99) {
       a = 12;
@@ -41,8 +57,8 @@ const generateMathPrompt = (rng: () => number): GeneratedPrompt => {
       result = 27;
     }
   } else if (op === '-') {
-    result = 10 + Math.floor(rng() * 70);
-    b = 3 + Math.floor(rng() * 25);
+    result = 10 + Math.floor(rng() * (score < 5 ? 30 : 70));
+    b = 3 + Math.floor(rng() * (score < 5 ? 12 : 25));
     a = result + b;
   } else if (op === '×') {
     a = 3 + Math.floor(rng() * 9);
@@ -70,6 +86,12 @@ const generateMathPrompt = (rng: () => number): GeneratedPrompt => {
   };
 };
 
-export const generatePrompt = (mode: GameMode, rng: () => number): GeneratedPrompt => {
-  return mode === 'classic' ? generateClassicPrompt(rng) : generateMathPrompt(rng);
+export const generatePrompt = (
+  mode: GameMode,
+  rng: () => number,
+  score: number = 0
+): GeneratedPrompt => {
+  return mode === 'classic'
+    ? generateClassicPrompt(rng, score)
+    : generateMathPrompt(rng, score);
 };

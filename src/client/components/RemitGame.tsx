@@ -102,7 +102,7 @@ export const RemitGame = () => {
     if (activeCount >= MAX_ACTIVE_BLOCKS) return;
 
     const rng = rngRef.current;
-    const prompt = generatePrompt(currentMode, rng);
+    const prompt = generatePrompt(currentMode, rng, currentScore);
 
     const lanes = [18, 34, 50, 66, 82];
     let laneIndex = Math.floor(rng() * lanes.length);
