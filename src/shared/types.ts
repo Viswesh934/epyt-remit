@@ -49,9 +49,9 @@ export type Block = {
   y: number;
   speed: number;
   clearing: boolean;
-  clearedAt?: number;
-  flipAtRatio?: number;
-  flipped?: boolean;
+  clearedAt?: number | undefined;
+  flipAtRatio?: number | undefined;
+  flipped?: boolean | undefined;
 };
 
 export type RunStats = {

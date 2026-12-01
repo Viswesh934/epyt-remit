@@ -7,7 +7,7 @@ export type GeneratedPrompt = {
   rawAnswer: string;
   answer: string;
   direction: Direction;
-  flipAtRatio?: number;
+  flipAtRatio?: number | undefined;
 };
 
 export const reverseString = (value: string): string => {
@@ -56,7 +56,7 @@ const maskInnerLetter = (word: string, rng: () => number): string => {
 const generateWordPrompt = (
   word: string,
   rng: () => number,
-  options?: { mask?: boolean; flipAtRatio?: number }
+  options?: { mask?: boolean | undefined; flipAtRatio?: number | undefined }
 ): GeneratedPrompt => {
   const direction: Direction = rng() < 0.5 ? 'forward' : 'reverse';
   const answer = direction === 'forward' ? word : reverseString(word);
