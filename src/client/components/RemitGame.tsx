@@ -545,28 +545,6 @@ export const RemitGame = () => {
                   </div>
                 </button>
 
-                {mode === 'daily' && (
-                  <div className="flex items-center gap-1.5 pt-1" title="Weekly Daily Rotation">
-                    {WEEKLY_SCHEDULE.map((item) => {
-                      const isToday = item.label === dailyChallenge.dayLabel;
-                      return (
-                        <div
-                          key={item.label}
-                          title={`${item.label}: ${item.title} — ${item.subtitle}`}
-                          className={`w-7 py-1 rounded-sm font-mono text-[10px] leading-tight text-center border ${
-                            isToday
-                              ? 'border-emerald-500/70 bg-emerald-950/60 text-emerald-300 font-bold'
-                              : 'border-zinc-800 bg-zinc-900/50 text-zinc-600'
-                          }`}
-                        >
-                          <div>{item.short}</div>
-                          <div className="text-[9px] opacity-80">{item.icon}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
                 <div className="font-mono text-[11px] text-zinc-600 space-y-1 pointer-events-none">
                   <div>
                     <span className="text-emerald-500/70 font-semibold">
@@ -646,11 +624,11 @@ export const RemitGame = () => {
           {overlay === 'help' && (
             <div
               onClick={() => setOverlay('none')}
-              className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-4"
+              className="absolute inset-0 bg-[#09090b]/92 flex items-center justify-center p-3"
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-5 space-y-3 text-xs font-mono"
+                className="w-full max-w-xs max-h-full overflow-y-auto border-2 border-zinc-700 bg-[#121216] p-4 space-y-2.5 text-xs font-mono"
               >
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
                   <h2 className="font-bold text-sm uppercase tracking-wider">Rules</h2>
@@ -663,27 +641,24 @@ export const RemitGame = () => {
                     <CloseIcon />
                   </button>
                 </div>
-                <ul className="space-y-2 text-zinc-300 leading-relaxed">
+                <ul className="space-y-1 text-zinc-300 leading-snug text-[11px]">
                   <li>
-                    <span className="text-emerald-400 font-bold">GREEN (→)</span>: Type forward.
+                    <span className="text-emerald-400 font-bold">GREEN (→)</span> Type forward ·{' '}
+                    <span className="text-rose-400 font-bold">RED (←)</span> Type backward
                   </li>
-                  <li>
-                    <span className="text-rose-400 font-bold">RED (←)</span>: Type backward.
-                  </li>
-                  <li>Matches clear automatically—no Enter key needed.</li>
-                  <li>Missed blocks vanish with zero penalty.</li>
+                  <li>Matches clear automatically. Missed blocks have zero penalty.</li>
                 </ul>
-                <div className="border-t border-zinc-800 pt-2.5 space-y-1">
+                <div className="border-t border-zinc-800 pt-2 space-y-1">
                   <p className="text-[10px] uppercase tracking-wider text-zinc-500">
-                    Daily Rotation
+                    Weekly Daily Modes
                   </p>
-                  <div className="grid grid-cols-1 gap-1 text-[11px]">
+                  <div className="grid grid-cols-1 gap-0.5 text-[11px]">
                     {WEEKLY_SCHEDULE.map((item) => (
                       <div
                         key={item.label}
                         className={`flex items-center justify-between px-1.5 py-0.5 rounded ${
                           item.label === dailyChallenge.dayLabel
-                            ? 'bg-emerald-950/50 text-emerald-300'
+                            ? 'bg-emerald-950/60 text-emerald-300'
                             : 'text-zinc-400'
                         }`}
                       >
