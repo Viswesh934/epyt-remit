@@ -1,9 +1,18 @@
+import { showToast } from '@devvit/web/client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type {
+  InitResponse,
+  ShareScoreResponse,
+  StartRunResponse,
+  StreakInfo,
+  SubmitRunResponse,
+} from '../../shared/api';
 import { getDailyChallenge, WEEKLY_SCHEDULE } from '../../shared/daily';
 import { generatePrompt, reverseString } from '../../shared/generator';
 import { createPrng, getDailySeed } from '../../shared/prng';
 import type { Block, DailyModifierId, GameMode, GameStatus, RunStats } from '../../shared/types';
 import { soundEngine } from '../audio/sound';
+import { LeaderboardModal } from './LeaderboardModal';
 import { VirtualKeyboard } from './VirtualKeyboard';
 
 const getModifierExamples = (
@@ -84,6 +93,16 @@ const PlayIcon = () => (
   </svg>
 );
 
+const TrophyIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      d="M10 1a.75.75 0 0 1 .75.75V3h2.5A2.75 2.75 0 0 1 16 5.75v1.5a3.75 3.75 0 0 1-3.175 3.704 4.502 4.502 0 0 1-2.075 2.383V15.5h2.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5h2.5v-2.163a4.502 4.502 0 0 1-2.075-2.383A3.75 3.75 0 0 1 4 7.25v-1.5A2.75 2.75 0 0 1 6.75 3h2.5V1.75A.75.75 0 0 1 10 1ZM6.75 4.5A1.25 1.25 0 0 0 5.5 5.75v1.5a2.25 2.25 0 0 0 1.608 2.157A4.516 4.516 0 0 1 7 8.5v-4H6.75Zm6.5 0H13v4c0 .311-.037.614-.108.907A2.25 2.25 0 0 0 14.5 7.25v-1.5A1.25 1.25 0 0 0 13.25 4.5Z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
+
 const RemitWordmark = ({ className = '' }: { className?: string }) => (
   <span className={`inline-flex items-baseline font-mono font-black tracking-[0.22em] ${className}`}>
     <span>R</span>
@@ -120,7 +139,15 @@ export const RemitGame = () => {
     classic: 0,
     math: 0,
   });
-  const [overlay, setOverlay] = useState<'none' | 'help' | 'settings'>('none');
+  const [dailyRank, setDailyRank] = useState<number | null>(null);
+  const [streak, setStreak] = useState<StreakInfo>({
+    currentStreak: 0,
+    lastPlayedDate: null,
+    weekDays: [false, false, false, false, false, false, false],
+  });
+  const [sharing, setSharing] = useState(false);
+  const [shared, setShared] = useState(false);
+  const [overlay, setOverlay] = useState<'none' | 'help' | 'settings' | 'leaderboard'>('none');
 
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const blocksRef = useRef<Block[]>([]);
@@ -132,10 +159,34 @@ export const RemitGame = () => {
   const scoreRef = useRef(0);
   const lastLaneRef = useRef(-1);
   const bufferRef = useRef('');
+  const runIdRef = useRef<string | null>(null);
+  const clearedIndicesRef = useRef<number[]>([]);
+  const statsRef = useRef<RunStats>({
+    score: 0,
+    forwardCleared: 0,
+    reverseCleared: 0,
+    missed: 0,
+  });
 
   useEffect(() => {
     bufferRef.current = buffer;
   }, [buffer]);
+
+  useEffect(() => {
+    const loadInit = async () => {
+      try {
+        const res = await fetch('/api/init');
+        if (!res.ok) return;
+        const data: InitResponse = await res.json();
+        setBestScore((prev) => ({ ...prev, daily: data.dailyBest }));
+        setDailyRank(data.dailyRank);
+        setStreak(data.streak);
+      } catch {
+        // Offline / preview fallback
+      }
+    };
+    void loadInit();
+  }, []);
 
   const usesAlpha = mode === 'daily' ? dailyChallenge.usesAlpha : mode === 'classic';
   const usesDigits = mode === 'daily' ? dailyChallenge.usesDigits : mode === 'math';
@@ -195,17 +246,45 @@ export const RemitGame = () => {
       scoreRef.current = 0;
       spawnTimerRef.current = 0;
       lastLaneRef.current = -1;
+      clearedIndicesRef.current = [];
+      runIdRef.current = null;
+      setShared(false);
+
+      const initialStats: RunStats = {
+        score: 0,
+        forwardCleared: 0,
+        reverseCleared: 0,
+        missed: 0,
+      };
+      statsRef.current = initialStats;
 
       setOverlay('none');
       setBuffer('');
       setTimeLeftMs(ROUND_DURATION_MS);
-      setStats({ score: 0, forwardCleared: 0, reverseCleared: 0, missed: 0 });
+      setStats(initialStats);
       spawnBlock(targetMode, 0);
       setBlocks([...blocksRef.current]);
       lastFrameRef.current = performance.now();
       setStatus('playing');
+
+      void fetch('/api/run/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: targetMode,
+          isTodayDaily: targetMode === 'daily' && isTodayDaily,
+        }),
+      })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const data: StartRunResponse = await res.json();
+          runIdRef.current = data.runId;
+        })
+        .catch(() => {
+          // Ignore in offline preview
+        });
     },
-    [dailyChallenge.seed, mode, spawnBlock]
+    [dailyChallenge.seed, isTodayDaily, mode, spawnBlock]
   );
 
   useEffect(() => {
@@ -226,6 +305,40 @@ export const RemitGame = () => {
       if (remaining <= 0) {
         soundEngine.playGameOver();
         setStatus('gameover');
+        const activeRunId = runIdRef.current;
+        runIdRef.current = null;
+        if (activeRunId) {
+          const finalStats = statsRef.current;
+          void fetch('/api/run/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              runId: activeRunId,
+              mode,
+              isTodayDaily: mode === 'daily' && isTodayDaily,
+              score: finalStats.score,
+              forwardCleared: finalStats.forwardCleared,
+              reverseCleared: finalStats.reverseCleared,
+              missed: finalStats.missed,
+              clearedIndices: clearedIndicesRef.current,
+            }),
+          })
+            .then(async (res) => {
+              if (!res.ok) return;
+              const data: SubmitRunResponse = await res.json();
+              if (!data.accepted) return;
+              setBestScore((prev) => ({
+                ...prev,
+                daily: data.dailyBest,
+                [mode]: Math.max(prev[mode], data.modeBest),
+              }));
+              setDailyRank(data.dailyRank);
+              setStreak(data.streak);
+            })
+            .catch(() => {
+              // Ignore in offline preview
+            });
+        }
         return;
       }
 
@@ -295,7 +408,7 @@ export const RemitGame = () => {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [mode, spawnBlock, status, usesAlpha, usesDigits]);
+  }, [isTodayDaily, mode, spawnBlock, status, usesAlpha, usesDigits]);
 
   const applyInputBuffer = useCallback(
     (nextBuffer: string) => {
@@ -316,14 +429,19 @@ export const RemitGame = () => {
         setBlocks([...blocksRef.current]);
         setBuffer('');
         soundEngine.playSolve(matched.direction);
+        clearedIndicesRef.current = [...clearedIndicesRef.current, matched.index];
         const nextScore = stats.score + 1;
         scoreRef.current = nextScore;
-        setStats((prev) => ({
-          ...prev,
-          score: prev.score + 1,
-          forwardCleared: prev.forwardCleared + (matched.direction === 'forward' ? 1 : 0),
-          reverseCleared: prev.reverseCleared + (matched.direction === 'reverse' ? 1 : 0),
-        }));
+        const nextStats: RunStats = {
+          ...statsRef.current,
+          score: statsRef.current.score + 1,
+          forwardCleared:
+            statsRef.current.forwardCleared + (matched.direction === 'forward' ? 1 : 0),
+          reverseCleared:
+            statsRef.current.reverseCleared + (matched.direction === 'reverse' ? 1 : 0),
+        };
+        statsRef.current = nextStats;
+        setStats(nextStats);
         setBestScore((prev) => ({
           ...prev,
           [mode]: Math.max(prev[mode], nextScore),
@@ -470,6 +588,15 @@ export const RemitGame = () => {
               </button>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setOverlay(overlay === 'leaderboard' ? 'none' : 'leaderboard')}
+              title="Leaderboard"
+              aria-label="Leaderboard"
+              className="w-8 h-8 flex items-center justify-center rounded bg-zinc-800 border border-zinc-700 border-b-2 border-b-zinc-950 text-amber-400 hover:bg-zinc-700 active:translate-y-[1px] cursor-pointer"
+            >
+              <TrophyIcon />
+            </button>
             <button
               type="button"
               onClick={() => setOverlay(overlay === 'settings' ? 'none' : 'settings')}
@@ -638,7 +765,77 @@ export const RemitGame = () => {
                   </div>
                 </div>
 
+                {mode === 'daily' && isTodayDaily && (
+                  <div className="p-2.5 bg-zinc-900/80 border border-zinc-800 space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-mono">
+                      <span className="text-zinc-400">
+                        RANK{' '}
+                        <strong className="text-emerald-400">
+                          {dailyRank ? `#${dailyRank}` : '—'}
+                        </strong>
+                      </span>
+                      <span className="text-zinc-400">
+                        STREAK <strong className="text-amber-400">{streak.currentStreak}d</strong>
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between px-1">
+                      {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, idx) => (
+                        <div key={idx} className="flex flex-col items-center gap-1">
+                          <span className="text-[9px] font-mono text-zinc-500">{d}</span>
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full border ${
+                              streak.weekDays[idx]
+                                ? 'bg-emerald-400 border-emerald-300'
+                                : 'bg-zinc-800 border-zinc-700'
+                            }`}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-2">
+                  {mode === 'daily' && isTodayDaily && (
+                    <button
+                      type="button"
+                      disabled={sharing || shared}
+                      onClick={() => {
+                        setSharing(true);
+                        void fetch('/api/share', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            score: stats.score,
+                            forwardCleared: stats.forwardCleared,
+                            reverseCleared: stats.reverseCleared,
+                            accuracyPct,
+                            dayNumber: dailyChallenge.dayNumber,
+                            title: dailyChallenge.title,
+                            dailyRank,
+                            streak: streak.currentStreak,
+                          }),
+                        })
+                          .then(async (res) => {
+                            const data: ShareScoreResponse = await res.json();
+                            if (data.ok) {
+                              setShared(true);
+                              showToast('Score posted to comments!');
+                            } else {
+                              showToast(data.message ?? 'Could not post comment');
+                            }
+                          })
+                          .catch(() => {
+                            showToast('Could not post comment');
+                          })
+                          .finally(() => setSharing(false));
+                      }}
+                      className="w-full py-2 rounded bg-zinc-100 text-zinc-950 border border-zinc-300 border-b-[3px] border-b-zinc-500 font-mono text-xs font-bold uppercase hover:bg-white active:translate-y-[1px] cursor-pointer disabled:opacity-50"
+                    >
+                      {shared ? 'Shared to Comments ✓' : sharing ? 'Sharing...' : 'Share to Comments'}
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => startRound(mode)}
@@ -663,6 +860,14 @@ export const RemitGame = () => {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* Leaderboard Overlay */}
+          {overlay === 'leaderboard' && (
+            <LeaderboardModal
+              initialScope={mode === 'classic' ? 'classic' : mode === 'math' ? 'math' : 'daily'}
+              onClose={() => setOverlay('none')}
+            />
           )}
 
           {/* Help Overlay */}
