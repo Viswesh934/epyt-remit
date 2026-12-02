@@ -40,7 +40,8 @@ const getModifierExamples = (
   }
 };
 
-const ROUND_DURATION_MS = 60_000;
+const DEFAULT_DURATION_SEC = 60;
+const DURATION_OPTIONS = [30, 60, 90, 120] as const;
 const DISSOLVE_MS = 150;
 const MAX_ACTIVE_BLOCKS = 5;
 
@@ -123,7 +124,10 @@ export const RemitGame = () => {
   const isTodayDaily = dayOffset === 0;
   const [mode, setMode] = useState<GameMode>('daily');
   const [mirrorWorld, setMirrorWorld] = useState(false);
-  const isRankedDaily = mode === 'daily' && isTodayDaily && !mirrorWorld;
+  const [durationSec, setDurationSec] = useState<number>(DEFAULT_DURATION_SEC);
+  const roundDurationMs = durationSec * 1000;
+  const isRankedDuration = durationSec === 60;
+  const isRankedDaily = mode === 'daily' && isTodayDaily && !mirrorWorld && isRankedDuration;
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       const saved = window.localStorage.getItem('remit-theme');
@@ -141,7 +145,7 @@ export const RemitGame = () => {
     return !isDesktop;
   });
   const [status, setStatus] = useState<GameStatus>('ready');
-  const [timeLeftMs, setTimeLeftMs] = useState(ROUND_DURATION_MS);
+  const [timeLeftMs, setTimeLeftMs] = useState(DEFAULT_DURATION_SEC * 1000);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [buffer, setBuffer] = useState('');
   const [stats, setStats] = useState<RunStats>({
@@ -282,12 +286,14 @@ export const RemitGame = () => {
 
       setOverlay('none');
       setBuffer('');
-      setTimeLeftMs(ROUND_DURATION_MS);
+      setTimeLeftMs(roundDurationMs);
       setStats(initialStats);
       spawnBlock(targetMode, 0);
       setBlocks([...blocksRef.current]);
       lastFrameRef.current = performance.now();
       setStatus('playing');
+
+      if (!isRankedDuration) return;
 
       void fetch('/api/run/start', {
         method: 'POST',
@@ -306,7 +312,7 @@ export const RemitGame = () => {
           // Ignore in offline preview
         });
     },
-    [dailyChallenge.seed, isTodayDaily, mirrorWorld, mode, spawnBlock]
+    [dailyChallenge.seed, isRankedDuration, isTodayDaily, mirrorWorld, mode, roundDurationMs, spawnBlock]
   );
 
   useEffect(() => {
@@ -321,7 +327,7 @@ export const RemitGame = () => {
       const dtSec = dtMs / 1000;
 
       elapsedRef.current += dtMs;
-      const remaining = Math.max(0, ROUND_DURATION_MS - elapsedRef.current);
+      const remaining = Math.max(0, roundDurationMs - elapsedRef.current);
       setTimeLeftMs(remaining);
 
       const secLeft = Math.ceil(remaining / 1000);
@@ -436,7 +442,7 @@ export const RemitGame = () => {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isRankedDaily, mode, spawnBlock, status, usesAlpha, usesDigits]);
+  }, [isRankedDaily, mode, roundDurationMs, spawnBlock, status, usesAlpha, usesDigits]);
 
   const applyInputBuffer = useCallback(
     (nextBuffer: string) => {
@@ -550,7 +556,7 @@ export const RemitGame = () => {
     setBuffer('');
     setBlocks([]);
     blocksRef.current = [];
-    setTimeLeftMs(ROUND_DURATION_MS);
+    setTimeLeftMs(roundDurationMs);
   };
 
   const hasTargetMatch =
@@ -636,7 +642,7 @@ export const RemitGame = () => {
                 setBuffer('');
                 setBlocks([]);
                 blocksRef.current = [];
-                setTimeLeftMs(ROUND_DURATION_MS);
+                setTimeLeftMs(roundDurationMs);
               }}
               title="Mirror World (Inverts letters)"
               aria-label="Mirror World"
@@ -729,7 +735,7 @@ export const RemitGame = () => {
           <div className={`h-[2px] w-full ${isLight ? 'bg-zinc-200' : 'bg-zinc-900'}`}>
             <div
               className="h-full bg-emerald-500/80 transition-[width] duration-100 ease-linear"
-              style={{ width: `${Math.max(0, Math.min(100, (timeLeftMs / ROUND_DURATION_MS) * 100))}%` }}
+              style={{ width: `${Math.max(0, Math.min(100, (timeLeftMs / roundDurationMs) * 100))}%` }}
             />
           </div>
         </div>
@@ -955,7 +961,7 @@ export const RemitGame = () => {
                   <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>{ex1Prompt}</span>{' '}
                   {ex1Ans} ·{' '}
                   <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>{ex2Prompt}</span>{' '}
-                  {ex2Ans} · 60s
+                  {ex2Ans} · {durationSec}s{!isRankedDuration ? ' (Practice)' : ''}
                 </p>
               </div>
             </div>
@@ -1069,8 +1075,8 @@ export const RemitGame = () => {
                     Play Again
                   </button>
 
-                  <div className={`grid gap-2 ${mode === 'daily' && isTodayDaily ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                    {mode === 'daily' && isTodayDaily && (
+                  <div className={`grid gap-2 ${mode === 'daily' && isRankedDaily ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    {mode === 'daily' && isRankedDaily && (
                       <button
                         type="button"
                         disabled={sharing || shared}
@@ -1121,7 +1127,7 @@ export const RemitGame = () => {
                         setBuffer('');
                         setBlocks([]);
                         blocksRef.current = [];
-                        setTimeLeftMs(ROUND_DURATION_MS);
+                        setTimeLeftMs(roundDurationMs);
                       }}
                       className={`py-2 rounded border border-b-[3px] font-mono text-[11px] font-bold uppercase active:translate-y-[1px] cursor-pointer ${
                         isLight
@@ -1323,6 +1329,40 @@ export const RemitGame = () => {
                     </button>
                   </div>
 
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-zinc-500 uppercase">Timer</span>
+                      <span className="text-[10px] text-zinc-500">
+                        {isRankedDuration ? 'Ranked' : 'Practice'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1">
+                      {DURATION_OPTIONS.map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => {
+                            setDurationSec(sec);
+                            setStatus('ready');
+                            setBuffer('');
+                            setBlocks([]);
+                            blocksRef.current = [];
+                            setTimeLeftMs(sec * 1000);
+                          }}
+                          className={`py-1 text-[10px] border cursor-pointer ${
+                            durationSec === sec
+                              ? 'bg-emerald-500 text-zinc-950 border-emerald-400 font-bold'
+                              : isLight
+                                ? 'bg-zinc-100 text-zinc-700 border-zinc-300 hover:bg-zinc-200'
+                                : 'bg-zinc-800 text-zinc-300 border-zinc-700 hover:bg-zinc-700'
+                          }`}
+                        >
+                          {sec}s
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div
                     className={`border-t pt-3 space-y-1.5 ${
                       isLight ? 'border-zinc-200' : 'border-zinc-800'
@@ -1353,7 +1393,7 @@ export const RemitGame = () => {
                               setBuffer('');
                               setBlocks([]);
                               blocksRef.current = [];
-                              setTimeLeftMs(ROUND_DURATION_MS);
+                              setTimeLeftMs(roundDurationMs);
                             }}
                             className={`py-1 text-[10px] border cursor-pointer ${
                               dayOffset === offset
