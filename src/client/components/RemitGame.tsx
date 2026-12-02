@@ -87,12 +87,6 @@ const ClockIcon = () => (
   </svg>
 );
 
-const PlayIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className="w-9 h-9 translate-x-0.5" aria-hidden="true">
-    <path d="M8 5.14v14l11-7-11-7Z" />
-  </svg>
-);
-
 const TrophyIcon = () => (
   <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
     <path
