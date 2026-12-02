@@ -81,6 +81,48 @@ body,
   animation: block-spawn 160ms ease-out;
 }
 
+@keyframes remit-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(150px) scale(0.82);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(115px) scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-45px) scale(0.95);
+  }
+}
+
+.animate-remit-rise {
+  animation: remit-rise 4.8s linear infinite;
+}
+
+.animate-remit-rise-delayed {
+  animation: remit-rise 4.8s linear infinite;
+  animation-delay: 2.4s;
+}
+
+@keyframes laser-beam {
+  0% {
+    opacity: 0.95;
+    transform: scaleX(1.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+}
+
+.animate-laser-beam {
+  animation: laser-beam 240ms ease-out forwards;
+}
+
 @keyframes block-dissolve {
   0% {
     opacity: 1;

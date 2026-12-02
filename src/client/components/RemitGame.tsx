@@ -120,6 +120,12 @@ const MirrorIcon = () => (
   </svg>
 );
 
+const LaserIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
+    <path d="M11.983 1.907a.75.75 0 0 0-1.292-.657l-8.5 9.5A.75.75 0 0 0 2.75 12h6.572l-1.305 6.093a.75.75 0 0 0 1.292.657l8.5-9.5A.75.75 0 0 0 17.25 8h-6.572l1.305-6.093Z" />
+  </svg>
+);
+
 const RemitWordmark = ({ className = '' }: { className?: string }) => (
   <span className={`inline-flex items-baseline font-mono font-black tracking-[0.16em] ${className}`}>
     <span className="mr-[0.04em]">R</span>
@@ -185,6 +191,8 @@ export const RemitGame = () => {
   const [shared, setShared] = useState(false);
   const [isNewBest, setIsNewBest] = useState(false);
   const [countdown, setCountdown] = useState(() => getNextDailyCountdown());
+  const [laserActive, setLaserActive] = useState(false);
+  const [titleBlocksZapped, setTitleBlocksZapped] = useState(false);
   const [overlay, setOverlay] = useState<'none' | 'help' | 'settings' | 'leaderboard'>('none');
 
   const arenaRef = useRef<HTMLDivElement | null>(null);
@@ -219,7 +227,7 @@ export const RemitGame = () => {
     const id = window.setInterval(() => {
       setCountdown(getNextDailyCountdown());
     }, 1000);
-    return () => window.clearInterval(id);
+  return () => window.clearInterval(id);
   }, [status]);
 
   useEffect(() => {
@@ -505,7 +513,7 @@ export const RemitGame = () => {
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+  return () => cancelAnimationFrame(rafId);
   }, [isRankedDaily, mode, roundDurationMs, spawnBlock, status, usesAlpha, usesDigits]);
 
   const applyInputBuffer = useCallback(
@@ -615,7 +623,7 @@ export const RemitGame = () => {
     };
 
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+  return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleBackspace, handleChar, handleClear, overlay, startRound, status, usesAlpha, usesDigits]);
 
   const switchMode = (nextMode: GameMode) => {
@@ -660,7 +668,7 @@ export const RemitGame = () => {
     }
   };
 
-  return (
+return (
     <div
       className={`h-full w-full flex flex-col overflow-hidden select-none ${
         isLight ? 'bg-zinc-200 text-zinc-900' : 'bg-[#070709] text-zinc-100'
@@ -809,6 +817,23 @@ export const RemitGame = () => {
                   : `BEST ${bestScore[mode]}`}
             </div>
             <div className={`flex items-center gap-2 ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
+              {status === 'ready' && (
+                <button
+                  type="button"
+                  onClick={fireTitleLaser}
+                  title="Zap rising blocks"
+                  aria-label="Laser"
+                  className={`w-6 h-6 flex items-center justify-center rounded border cursor-pointer transition-transform active:scale-90 ${
+                    laserActive
+                      ? 'bg-rose-500 border-rose-400 text-white'
+                      : isLight
+                        ? 'bg-white border-zinc-300 text-rose-600 hover:bg-rose-50'
+                        : 'bg-zinc-800 border-zinc-700 text-rose-400 hover:bg-zinc-700'
+                  }`}
+                >
+                  <LaserIcon />
+                </button>
+              )}
               <span>SCORE</span>
               <span
                 key={stats.score}
@@ -860,7 +885,7 @@ export const RemitGame = () => {
             const isSameLenWord = block.content.length === block.answer.length;
             const matchLen = isTargeted && isSameLenWord ? buffer.length : 0;
 
-            return (
+          return (
               <div
                 key={block.id}
                 style={{
@@ -966,7 +991,18 @@ export const RemitGame = () => {
                 }`}
               />
 
-              {/* Top Daily / Mode Pill + Moved-Up Emblem (Leaves Chameleon Visible) */}
+              {/* Laser Beam FX */}
+              {laserActive && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[52%] z-20 flex justify-center gap-24"
+                >
+                  <div className="w-1 h-full bg-gradient-to-b from-rose-400 via-rose-500 to-transparent animate-laser-beam" />
+                  <div className="w-1 h-full bg-gradient-to-b from-emerald-400 via-emerald-500 to-transparent animate-laser-beam" />
+                </div>
+              )}
+
+              {/* Top Daily / Mode Pill */}
               <div className="relative z-10 flex flex-col items-center gap-2.5">
                 <div
                   className={`flex items-center gap-2 px-3 py-1 rounded-full border text-[11px] font-mono uppercase tracking-wider backdrop-blur-xs ${
@@ -996,32 +1032,33 @@ export const RemitGame = () => {
                   )}
                 </div>
 
-                {/* Floating Dual-Polarity Emblem (Moved Up) */}
-                <div className="animate-remit-float flex items-center gap-2 font-mono text-[11px] font-black tracking-wider pointer-events-none">
-                  <div
-                    className={`px-2.5 py-1 rounded-sm border-2 border-b-4 shadow-md ${
-                      isLight
-                        ? 'bg-emerald-100 border-emerald-600 border-b-emerald-700 text-emerald-950'
-                        : 'bg-emerald-950/90 border-emerald-400 border-b-emerald-800 text-emerald-200'
-                    }`}
-                  >
-                    <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>
-                      {ex1Prompt}
-                    </span>
+                {/* Rising Blocks from Chameleon to Top */}
+                {!titleBlocksZapped && (
+                  <div className="relative flex items-center justify-center gap-6 font-mono text-[11px] font-black tracking-wider pointer-events-none">
+                    <div
+                      className={`animate-remit-rise px-2.5 py-1 rounded-sm border-2 border-b-4 shadow-md ${
+                        isLight
+                          ? 'bg-emerald-100 border-emerald-600 border-b-emerald-700 text-emerald-950'
+                          : 'bg-emerald-950/90 border-emerald-400 border-b-emerald-800 text-emerald-200'
+                      }`}
+                    >
+                      <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>
+                        {ex1Prompt}
+                      </span>
+                    </div>
+                    <div
+                      className={`animate-remit-rise-delayed px-2.5 py-1 rounded-sm border-2 border-b-4 border-dashed shadow-md ${
+                        isLight
+                          ? 'bg-rose-100 border-rose-600 border-b-rose-700 text-rose-950'
+                          : 'bg-rose-950/90 border-rose-400 border-b-rose-800 text-rose-200'
+                      }`}
+                    >
+                      <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>
+                        {ex2Prompt}
+                      </span>
+                    </div>
                   </div>
-                  <span className="text-zinc-400 text-sm">⇄</span>
-                  <div
-                    className={`px-2.5 py-1 rounded-sm border-2 border-b-4 border-dashed shadow-md ${
-                      isLight
-                        ? 'bg-rose-100 border-rose-600 border-b-rose-700 text-rose-950'
-                        : 'bg-rose-950/90 border-rose-400 border-b-rose-800 text-rose-200'
-                    }`}
-                  >
-                    <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>
-                      {ex2Prompt}
-                    </span>
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Lower-Center Title + PLAY Keycap (Leaves Upper Chameleon Clear) */}
@@ -1200,7 +1237,7 @@ export const RemitGame = () => {
                       {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, idx) => {
                         const todayIdx = (new Date().getUTCDay() + 6) % 7;
                         const isTodayDot = idx === todayIdx;
-                        return (
+                      return (
                           <div key={idx} className="flex flex-col items-center gap-0.5">
                             <span
                               className={`text-[9px] font-mono ${
@@ -1576,7 +1613,7 @@ export const RemitGame = () => {
                         const d = new Date();
                         d.setUTCDate(d.getUTCDate() + offset);
                         const info = getDailyChallenge(d);
-                        return (
+                      return (
                           <button
                             key={offset}
                             type="button"
