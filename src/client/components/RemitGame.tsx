@@ -175,6 +175,7 @@ export const RemitGame = () => {
   const bufferRef = useRef('');
   const runIdRef = useRef<string | null>(null);
   const clearedIndicesRef = useRef<number[]>([]);
+  const lastTickSecRef = useRef<number>(60);
   const statsRef = useRef<RunStats>({
     score: 0,
     forwardCleared: 0,
@@ -264,6 +265,7 @@ export const RemitGame = () => {
       scoreRef.current = 0;
       spawnTimerRef.current = 0;
       lastLaneRef.current = -1;
+      lastTickSecRef.current = 60;
       clearedIndicesRef.current = [];
       runIdRef.current = null;
       setShared(false);
@@ -319,6 +321,12 @@ export const RemitGame = () => {
       elapsedRef.current += dtMs;
       const remaining = Math.max(0, ROUND_DURATION_MS - elapsedRef.current);
       setTimeLeftMs(remaining);
+
+      const secLeft = Math.ceil(remaining / 1000);
+      if (secLeft <= 5 && secLeft >= 1 && secLeft !== lastTickSecRef.current) {
+        lastTickSecRef.current = secLeft;
+        soundEngine.playTick();
+      }
 
       if (remaining <= 0) {
         soundEngine.playGameOver();
@@ -684,7 +692,8 @@ export const RemitGame = () => {
             <div className={`flex items-center gap-2 ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
               <span>SCORE</span>
               <span
-                className={`text-base font-bold tabular-nums ${
+                key={stats.score}
+                className={`inline-block text-base font-bold tabular-nums animate-score-pop ${
                   isLight ? 'text-emerald-600' : 'text-emerald-400'
                 }`}
               >
@@ -718,6 +727,9 @@ export const RemitGame = () => {
             const isForward = block.direction === 'forward';
             const isTargeted =
               buffer.length > 0 && !block.clearing && block.answer.startsWith(buffer);
+            const isSameLenWord = block.content.length === block.answer.length;
+            const matchLen = isTargeted && isSameLenWord ? buffer.length : 0;
+
             return (
               <div
                 key={block.id}
@@ -743,7 +755,27 @@ export const RemitGame = () => {
               >
                 <span className="inline-flex items-center gap-1.5">
                   {!isForward && <span aria-hidden="true">←</span>}
-                  <span>{block.content}</span>
+                  {matchLen > 0 ? (
+                    isForward ? (
+                      <span>
+                        <span className={isLight ? 'text-emerald-600 underline' : 'text-white'}>
+                          {block.content.slice(0, matchLen)}
+                        </span>
+                        <span className="opacity-55">{block.content.slice(matchLen)}</span>
+                      </span>
+                    ) : (
+                      <span>
+                        <span className="opacity-55">
+                          {block.content.slice(0, block.content.length - matchLen)}
+                        </span>
+                        <span className={isLight ? 'text-rose-600 underline' : 'text-white'}>
+                          {block.content.slice(block.content.length - matchLen)}
+                        </span>
+                      </span>
+                    )
+                  ) : (
+                    <span>{block.content}</span>
+                  )}
                   {isForward && <span aria-hidden="true">→</span>}
                   {block.flipped && (
                     <span className="text-[10px] opacity-75" title="Flipped mid-fall">
@@ -755,97 +787,130 @@ export const RemitGame = () => {
             );
           })}
 
-          {/* Blended Calm Start State */}
+          {/* Welcoming Full-Height Home Screen */}
           {status === 'ready' && overlay === 'none' && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-              <div className="max-w-xs flex flex-col items-center space-y-5">
-                <div className="space-y-1.5 pointer-events-none">
-                  <h1 className={`text-4xl ${isLight ? 'text-zinc-700' : 'text-zinc-500/80'}`}>
-                    <RemitWordmark />
-                  </h1>
-                  {mode === 'daily' ? (
-                    <div className="space-y-1">
+            <div className="absolute inset-0 flex flex-col items-center justify-between py-6 px-5 text-center">
+              <div className="space-y-1.5 pointer-events-none">
+                <h1 className={`text-4xl sm:text-5xl ${isLight ? 'text-zinc-900' : 'text-zinc-100'}`}>
+                  <RemitWordmark />
+                </h1>
+                <p
+                  className={`font-mono text-[11px] uppercase tracking-[0.2em] ${
+                    isLight ? 'text-zinc-500' : 'text-zinc-400'
+                  }`}
+                >
+                  Think forward. Type backward.
+                </p>
+              </div>
+
+              <div
+                className={`w-full max-w-xs border px-4 py-3 space-y-1.5 ${
+                  isLight
+                    ? 'bg-white/90 border-zinc-300'
+                    : 'bg-[#121216]/90 border-zinc-800'
+                }`}
+              >
+                {mode === 'daily' ? (
+                  <>
+                    <div className="flex items-center justify-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
+                      <span className={isLight ? 'text-emerald-700' : 'text-emerald-400'}>
+                        #{String(dailyChallenge.dayNumber).padStart(3, '0')}
+                      </span>
+                      <span className={isLight ? 'text-zinc-900' : 'text-zinc-100'}>
+                        {dailyChallenge.title}
+                      </span>
+                      <span className="text-zinc-500">{dailyChallenge.icon}</span>
+                    </div>
+                    <p className="font-mono text-[11px] text-zinc-500">
+                      {dailyChallenge.subtitle}
+                      {dailyChallenge.modifier !== 'number_crunch'
+                        ? ` · ${dailyChallenge.themeLabel}`
+                        : ''}
+                    </p>
+                    {isTodayDaily && (bestScore.daily > 0 || streak.currentStreak > 0) && (
                       <p
-                        className={`font-mono text-xs font-bold uppercase tracking-[0.18em] ${
-                          isLight ? 'text-zinc-700' : 'text-zinc-400'
+                        className={`font-mono text-[10px] uppercase tracking-wider pt-0.5 ${
+                          isLight ? 'text-emerald-700' : 'text-emerald-400/90'
                         }`}
                       >
-                        #{String(dailyChallenge.dayNumber).padStart(3, '0')} · {dailyChallenge.title}
+                        Best: {bestScore.daily}
+                        {dailyRank ? ` · Rank #${dailyRank}` : ''}
+                        {streak.currentStreak > 0 ? ` · ${streak.currentStreak}d Streak` : ''}
                       </p>
-                      <p className="font-mono text-[11px] text-zinc-500">
-                        {dailyChallenge.subtitle}
-                        {dailyChallenge.modifier !== 'number_crunch'
-                          ? ` · ${dailyChallenge.themeLabel}`
-                          : ''}
-                      </p>
-                      {isTodayDaily && bestScore.daily > 0 && (
-                        <p
-                          className={`font-mono text-[10px] uppercase tracking-wider pt-0.5 ${
-                            isLight ? 'text-emerald-700' : 'text-emerald-400/90'
-                          }`}
-                        >
-                          Best: {bestScore.daily}
-                          {dailyRank ? ` · Rank #${dailyRank}` : ''}
-                          {streak.currentStreak > 0 ? ` · ${streak.currentStreak}d Streak` : ''}
-                        </p>
-                      )}
-                    </div>
-                  ) : (
+                    )}
+                  </>
+                ) : (
+                  <>
                     <p
-                      className={`font-mono text-[11px] uppercase tracking-[0.2em] ${
-                        isLight ? 'text-zinc-500' : 'text-zinc-600'
+                      className={`font-mono text-xs font-bold uppercase tracking-wider ${
+                        isLight ? 'text-zinc-900' : 'text-zinc-100'
                       }`}
                     >
-                      Think forward. Type backward.
+                      Free Play · {mode === 'classic' ? 'Classic Words' : 'Mental Math'}
                     </p>
-                  )}
-                </div>
+                    <p className="font-mono text-[11px] text-zinc-500">
+                      {mode === 'classic'
+                        ? '3 to 7 letter words · scales with your pace'
+                        : 'Friendly even warm-up · scales to × and ÷'}
+                    </p>
+                    {bestScore[mode] > 0 && (
+                      <p
+                        className={`font-mono text-[10px] uppercase tracking-wider pt-0.5 ${
+                          isLight ? 'text-emerald-700' : 'text-emerald-400/90'
+                        }`}
+                      >
+                        Personal Best: {bestScore[mode]}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
 
-                <button
-                  type="button"
-                  aria-label="Play"
-                  onClick={() => startRound(mode)}
-                  className={`group relative w-28 h-20 rounded-xl border border-b-[6px] p-1.5 pb-2 active:translate-y-[3px] active:border-b-[3px] transition-all cursor-pointer shadow-lg ${
+              <button
+                type="button"
+                aria-label="Play"
+                onClick={() => startRound(mode)}
+                className={`group relative w-32 h-20 rounded-xl border border-b-[6px] p-1.5 pb-2 active:translate-y-[3px] active:border-b-[3px] transition-all cursor-pointer shadow-lg ${
+                  isLight
+                    ? 'bg-zinc-200 border-zinc-300 border-b-zinc-400 hover:border-emerald-500 shadow-zinc-400/40'
+                    : 'bg-zinc-700 border-zinc-500/80 border-b-zinc-600 hover:border-emerald-400/70 shadow-black/70'
+                }`}
+              >
+                <div
+                  className={`w-full h-full rounded-lg border flex items-center justify-center ${
                     isLight
-                      ? 'bg-zinc-200 border-zinc-300 border-b-zinc-400 hover:border-emerald-500 shadow-zinc-400/40'
-                      : 'bg-zinc-700 border-zinc-500/80 border-b-zinc-600 hover:border-emerald-400/70 shadow-black/70'
+                      ? 'bg-white border-zinc-300 text-emerald-600 group-hover:text-emerald-500'
+                      : 'bg-zinc-800 border-zinc-500/50 text-emerald-400 group-hover:text-emerald-300'
                   }`}
                 >
+                  <PlayIcon />
+                </div>
+              </button>
+
+              <div className="space-y-2 pointer-events-none">
+                <div className="flex items-center justify-center gap-3 font-mono text-xs">
                   <div
-                    className={`w-full h-full rounded-lg border flex items-center justify-center ${
+                    className={`px-2.5 py-1 rounded-sm border font-bold ${
                       isLight
-                        ? 'bg-white border-zinc-300 text-emerald-600 group-hover:text-emerald-500'
-                        : 'bg-zinc-800 border-zinc-500/50 text-emerald-400 group-hover:text-emerald-300'
+                        ? 'bg-emerald-100 border-emerald-500 text-emerald-900'
+                        : 'bg-emerald-950/80 border-emerald-500/60 text-emerald-200'
                     }`}
                   >
-                    <PlayIcon />
+                    {ex1Prompt} <span className="opacity-75 font-normal">{ex1Ans}</span>
                   </div>
-                </button>
-
-                <div
-                  className={`font-mono text-[11px] space-y-1 pointer-events-none ${
-                    isLight ? 'text-zinc-500' : 'text-zinc-600'
-                  }`}
-                >
-                  <div>
-                    <span
-                      className={`font-semibold ${
-                        isLight ? 'text-emerald-600' : 'text-emerald-500/70'
-                      }`}
-                    >
-                      {ex1Prompt}
-                    </span>{' '}
-                    <span>{ex1Ans}</span>
-                  </div>
-                  <div>
-                    <span
-                      className={`font-semibold ${isLight ? 'text-rose-600' : 'text-rose-500/70'}`}
-                    >
-                      {ex2Prompt}
-                    </span>{' '}
-                    <span>{ex2Ans}</span>
+                  <div
+                    className={`px-2.5 py-1 rounded-sm border font-bold ${
+                      isLight
+                        ? 'bg-rose-100 border-rose-500 text-rose-900'
+                        : 'bg-rose-950/80 border-rose-500/60 text-rose-200'
+                    }`}
+                  >
+                    {ex2Prompt} <span className="opacity-75 font-normal">{ex2Ans}</span>
                   </div>
                 </div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                  60 seconds · auto-submit · zero penalties
+                </p>
               </div>
             </div>
           )}
@@ -1264,8 +1329,8 @@ export const RemitGame = () => {
           )}
         </main>
 
-        {/* Input Tray + Mechanical Keycaps */}
-        {status !== 'gameover' && (
+        {/* Input Tray + Mechanical Keycaps (only during active gameplay) */}
+        {status === 'playing' && (
           <footer
             className={`shrink-0 px-3 py-2.5 border-t-2 space-y-2 ${
               isLight ? 'border-zinc-300 bg-zinc-100' : 'border-zinc-800 bg-[#121216]'

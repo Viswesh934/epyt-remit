@@ -25,7 +25,7 @@ body,
 @keyframes block-dissolve {
   0% {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1.06);
   }
   100% {
     opacity: 0;
@@ -34,5 +34,18 @@ body,
 }
 
 .animate-block-dissolve {
-  animation: block-dissolve 150ms ease-out forwards;
+  animation: block-dissolve 140ms ease-out forwards;
+}
+
+@keyframes score-pop {
+  0% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-score-pop {
+  animation: score-pop 140ms ease-out;
 }
