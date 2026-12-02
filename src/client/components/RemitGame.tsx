@@ -837,18 +837,20 @@ export const RemitGame = () => {
             isLight ? 'remit-well-bg-light' : 'remit-well-bg'
           }`}
         >
-          {/* Visible Landing Floor */}
-          <div
-            className={`pointer-events-none absolute inset-x-0 bottom-4 border-t-2 border-dashed flex justify-end px-3 ${
-              isLight
-                ? 'border-zinc-400/80 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]'
-                : 'border-zinc-600/80 shadow-[0_-2px_12px_rgba(16,185,129,0.08)]'
-            }`}
-          >
-            <span className="font-mono text-[9px] uppercase tracking-wider text-zinc-500 -translate-y-3.5 bg-transparent px-1">
-              Drop Zone
-            </span>
-          </div>
+          {/* Visible Landing Floor (only during active play) */}
+          {status === 'playing' && (
+            <div
+              className={`pointer-events-none absolute inset-x-0 bottom-4 border-t-2 border-dashed flex justify-end px-3 ${
+                isLight
+                  ? 'border-zinc-400/80 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]'
+                  : 'border-zinc-600/80 shadow-[0_-2px_12px_rgba(16,185,129,0.08)]'
+              }`}
+            >
+              <span className="font-mono text-[9px] uppercase tracking-wider text-zinc-500 -translate-y-3.5 bg-transparent px-1">
+                Drop Zone
+              </span>
+            </div>
+          )}
 
           {blocks.map((block) => {
             const isForward = block.direction === 'forward';
@@ -964,60 +966,66 @@ export const RemitGame = () => {
                 }`}
               />
 
-              {/* Top Daily / Mode Pill */}
-              <div
-                className={`relative z-10 flex items-center gap-2 px-3 py-1 rounded-full border text-[11px] font-mono uppercase tracking-wider backdrop-blur-xs ${
-                  mirrorWorld
-                    ? 'bg-rose-950/80 border-rose-500/70 text-rose-200'
-                    : isLight
-                      ? 'bg-white/80 border-zinc-300 text-zinc-800'
-                      : 'bg-black/45 border-zinc-700/80 text-zinc-300'
-                }`}
-              >
-                {mirrorWorld ? (
-                  <span className="font-bold">Mirror World · Inverted Letters</span>
-                ) : mode === 'daily' ? (
-                  <>
-                    <span className="text-emerald-400 font-bold">
-                      #{String(dailyChallenge.dayNumber).padStart(3, '0')}
+              {/* Top Daily / Mode Pill + Moved-Up Emblem (Leaves Chameleon Visible) */}
+              <div className="relative z-10 flex flex-col items-center gap-2.5">
+                <div
+                  className={`flex items-center gap-2 px-3 py-1 rounded-full border text-[11px] font-mono uppercase tracking-wider backdrop-blur-xs ${
+                    mirrorWorld
+                      ? 'bg-rose-950/80 border-rose-500/70 text-rose-200'
+                      : isLight
+                        ? 'bg-white/80 border-zinc-300 text-zinc-800'
+                        : 'bg-black/45 border-zinc-700/80 text-zinc-300'
+                  }`}
+                >
+                  {mirrorWorld ? (
+                    <span className="font-bold">Mirror World · Inverted Letters</span>
+                  ) : mode === 'daily' ? (
+                    <>
+                      <span className="text-emerald-400 font-bold">
+                        #{String(dailyChallenge.dayNumber).padStart(3, '0')}
+                      </span>
+                      <span className={isLight ? 'text-zinc-900 font-bold' : 'text-zinc-100 font-bold'}>
+                        {dailyChallenge.title}
+                      </span>
+                      <span className="opacity-75 hidden sm:inline">· {dailyChallenge.subtitle}</span>
+                    </>
+                  ) : (
+                    <span className="font-bold">
+                      Free Play · {mode === 'classic' ? 'Classic Words' : 'Mental Math'}
                     </span>
-                    <span className={isLight ? 'text-zinc-900 font-bold' : 'text-zinc-100 font-bold'}>
-                      {dailyChallenge.title}
-                    </span>
-                    <span className="opacity-75 hidden sm:inline">· {dailyChallenge.subtitle}</span>
-                  </>
-                ) : (
-                  <span className="font-bold">
-                    Free Play · {mode === 'classic' ? 'Classic Words' : 'Mental Math'}
-                  </span>
-                )}
-              </div>
-
-              {/* Centerpiece Emblem + Bold Title */}
-              <div className="relative z-10 flex flex-col items-center space-y-4">
-                {/* Floating Dual-Polarity Arcade Emblem */}
-                <div className="animate-remit-float flex items-center gap-2.5 font-mono text-xs sm:text-sm font-black tracking-widest pointer-events-none">
-                  <div
-                    className={`px-3 py-1.5 rounded-sm border-2 border-b-4 shadow-md ${
-                      isLight
-                        ? 'bg-emerald-100 border-emerald-600 border-b-emerald-700 text-emerald-950'
-                        : 'bg-emerald-950 border-emerald-400 border-b-emerald-800 text-emerald-200'
-                    }`}
-                  >
-                    TIMER →
-                  </div>
-                  <span className="text-zinc-500 text-base">⇄</span>
-                  <div
-                    className={`px-3 py-1.5 rounded-sm border-2 border-b-4 shadow-md ${
-                      isLight
-                        ? 'bg-rose-100 border-rose-600 border-b-rose-700 text-rose-950'
-                        : 'bg-rose-950 border-rose-400 border-b-rose-800 text-rose-200'
-                    }`}
-                  >
-                    ← REMIT
-                  </div>
+                  )}
                 </div>
 
+                {/* Floating Dual-Polarity Emblem (Moved Up) */}
+                <div className="animate-remit-float flex items-center gap-2 font-mono text-[11px] font-black tracking-wider pointer-events-none">
+                  <div
+                    className={`px-2.5 py-1 rounded-sm border-2 border-b-4 shadow-md ${
+                      isLight
+                        ? 'bg-emerald-100 border-emerald-600 border-b-emerald-700 text-emerald-950'
+                        : 'bg-emerald-950/90 border-emerald-400 border-b-emerald-800 text-emerald-200'
+                    }`}
+                  >
+                    <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>
+                      {ex1Prompt}
+                    </span>
+                  </div>
+                  <span className="text-zinc-400 text-sm">⇄</span>
+                  <div
+                    className={`px-2.5 py-1 rounded-sm border-2 border-b-4 border-dashed shadow-md ${
+                      isLight
+                        ? 'bg-rose-100 border-rose-600 border-b-rose-700 text-rose-950'
+                        : 'bg-rose-950/90 border-rose-400 border-b-rose-800 text-rose-200'
+                    }`}
+                  >
+                    <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>
+                      {ex2Prompt}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Lower-Center Title + PLAY Keycap (Leaves Upper Chameleon Clear) */}
+              <div className="relative z-10 flex flex-col items-center space-y-3.5 mt-14">
                 <div className="space-y-1 pointer-events-none">
                   <h1
                     className={`text-5xl sm:text-6xl font-black drop-shadow-[0_4px_0_rgba(0,0,0,0.65)] ${
@@ -1028,7 +1036,7 @@ export const RemitGame = () => {
                   </h1>
                   <p
                     className={`font-mono text-xs uppercase tracking-[0.26em] font-bold ${
-                      isLight ? 'text-zinc-600' : 'text-zinc-400'
+                      isLight ? 'text-zinc-600' : 'text-zinc-300'
                     }`}
                   >
                     Think forward. Type backward.
@@ -1058,8 +1066,8 @@ export const RemitGame = () => {
                 </button>
               </div>
 
-              {/* Bottom Stats / Rule Strip */}
-              <div className="relative z-10 space-y-1.5 pointer-events-none">
+              {/* Clean Footer: Only Personal Best / Rank / Streak */}
+              <div className="relative z-10 min-h-[18px] pointer-events-none">
                 {mode === 'daily' && isTodayDaily && (bestScore.daily > 0 || streak.currentStreak > 0) ? (
                   <p
                     className={`font-mono text-xs font-bold uppercase ${
@@ -1079,12 +1087,6 @@ export const RemitGame = () => {
                     Personal Best: {bestScore[mode]}
                   </p>
                 ) : null}
-                <p className={`font-mono text-[11px] ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
-                  <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>{ex1Prompt}</span>{' '}
-                  {ex1Ans} ·{' '}
-                  <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>{ex2Prompt}</span>{' '}
-                  {ex2Ans} · {durationSec}s{!isRankedDuration ? ' (Practice)' : ''}
-                </p>
               </div>
             </div>
           )}
