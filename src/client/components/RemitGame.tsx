@@ -210,6 +210,7 @@ export const RemitGame = () => {
   const [isNewBest, setIsNewBest] = useState(false);
   const [countdown, setCountdown] = useState(() => getNextDailyCountdown());
   const [laserActive, setLaserActive] = useState(false);
+  const [laserPreset, setLaserPreset] = useState(0);
   const [titleBlocksZapped, setTitleBlocksZapped] = useState(false);
   const [overlay, setOverlay] = useState<'none' | 'help' | 'settings' | 'leaderboard'>('none');
 
@@ -718,6 +719,7 @@ export const RemitGame = () => {
   const fireTitleLaser = () => {
     if (status !== 'ready') return;
     soundEngine.playLaser();
+    setLaserPreset(Math.floor(Math.random() * 5));
     setLaserActive(true);
     setTitleBlocksZapped(true);
     window.setTimeout(() => setLaserActive(false), 320);
@@ -1047,20 +1049,52 @@ return (
                 }`}
               />
 
-              {/* Angled Plasma Laser Beams & Shockwave FX */}
+              {/* Multi-Direction Plasma Laser Beams & Shockwave FX */}
               {laserActive && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-[58%] z-20 flex justify-center gap-24"
+                  className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
                 >
-                  <div className="relative flex flex-col items-center h-full -rotate-12 origin-top">
-                    <div className="w-1.5 h-full bg-gradient-to-b from-white via-emerald-400 to-transparent shadow-[0_0_16px_rgba(16,185,129,0.95)] animate-laser-beam" />
-                    <div className="absolute top-[42%] w-10 h-10 rounded-full border-2 border-emerald-300 shadow-[0_0_18px_rgba(52,211,153,0.9)] animate-laser-burst" />
-                  </div>
-                  <div className="relative flex flex-col items-center h-full rotate-12 origin-top">
-                    <div className="w-1.5 h-full bg-gradient-to-b from-white via-rose-400 to-transparent shadow-[0_0_16px_rgba(244,63,94,0.95)] animate-laser-beam" />
-                    <div className="absolute top-[42%] w-10 h-10 rounded-full border-2 border-rose-300 shadow-[0_0_18px_rgba(251,113,133,0.9)] animate-laser-burst" />
-                  </div>
+                  {laserPreset === 0 && (
+                    <div className="absolute inset-x-0 top-0 h-[65%] flex justify-center gap-24">
+                      <div className="relative flex flex-col items-center h-full -rotate-18 origin-top">
+                        <div className="w-1.5 h-full bg-gradient-to-b from-white via-emerald-400 to-transparent shadow-[0_0_16px_rgba(16,185,129,0.95)] animate-laser-beam" />
+                        <div className="absolute top-[38%] w-10 h-10 rounded-full border-2 border-emerald-300 animate-laser-burst" />
+                      </div>
+                      <div className="relative flex flex-col items-center h-full rotate-18 origin-top">
+                        <div className="w-1.5 h-full bg-gradient-to-b from-white via-rose-400 to-transparent shadow-[0_0_16px_rgba(244,63,94,0.95)] animate-laser-beam" />
+                        <div className="absolute top-[38%] w-10 h-10 rounded-full border-2 border-rose-300 animate-laser-burst" />
+                      </div>
+                    </div>
+                  )}
+                  {laserPreset === 1 && (
+                    <>
+                      <div className="absolute left-0 top-[22%] w-full h-1.5 -rotate-12 origin-left bg-gradient-to-r from-white via-emerald-400 to-transparent shadow-[0_0_16px_rgba(16,185,129,0.95)] animate-laser-beam" />
+                      <div className="absolute right-0 top-[28%] w-full h-1.5 rotate-12 origin-right bg-gradient-to-l from-white via-rose-400 to-transparent shadow-[0_0_16px_rgba(244,63,94,0.95)] animate-laser-beam" />
+                      <div className="absolute left-[45%] top-[24%] w-12 h-12 rounded-full border-2 border-white/80 animate-laser-burst" />
+                    </>
+                  )}
+                  {laserPreset === 2 && (
+                    <>
+                      <div className="absolute left-[15%] bottom-0 w-1.5 h-[85%] rotate-25 origin-bottom bg-gradient-to-t from-white via-emerald-400 to-transparent shadow-[0_0_16px_rgba(16,185,129,0.95)] animate-laser-beam" />
+                      <div className="absolute right-[15%] bottom-0 w-1.5 h-[85%] -rotate-25 origin-bottom bg-gradient-to-t from-white via-rose-400 to-transparent shadow-[0_0_16px_rgba(244,63,94,0.95)] animate-laser-beam" />
+                      <div className="absolute left-[46%] top-[26%] w-12 h-12 rounded-full border-2 border-emerald-300 animate-laser-burst" />
+                    </>
+                  )}
+                  {laserPreset === 3 && (
+                    <>
+                      <div className="absolute left-[8%] top-0 w-1.5 h-[90%] rotate-32 origin-top bg-gradient-to-b from-white via-rose-400 to-transparent shadow-[0_0_16px_rgba(244,63,94,0.95)] animate-laser-beam" />
+                      <div className="absolute right-[8%] top-0 w-1.5 h-[90%] -rotate-32 origin-top bg-gradient-to-b from-white via-emerald-400 to-transparent shadow-[0_0_16px_rgba(16,185,129,0.95)] animate-laser-beam" />
+                      <div className="absolute left-[47%] top-[30%] w-12 h-12 rounded-full border-2 border-rose-300 animate-laser-burst" />
+                    </>
+                  )}
+                  {laserPreset === 4 && (
+                    <>
+                      <div className="absolute inset-x-0 top-[24%] h-1.5 bg-gradient-to-r from-emerald-400 via-white to-rose-400 shadow-[0_0_18px_rgba(255,255,255,0.9)] animate-laser-beam" />
+                      <div className="absolute left-[38%] top-[20%] w-10 h-10 rounded-full border-2 border-emerald-300 animate-laser-burst" />
+                      <div className="absolute right-[38%] top-[20%] w-10 h-10 rounded-full border-2 border-rose-300 animate-laser-burst" />
+                    </>
+                  )}
                 </div>
               )}
 
