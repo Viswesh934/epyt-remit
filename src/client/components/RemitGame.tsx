@@ -668,6 +668,15 @@ export const RemitGame = () => {
     }
   };
 
+  const fireTitleLaser = () => {
+    if (status !== 'ready') return;
+    soundEngine.playSolve('reverse');
+    setLaserActive(true);
+    setTitleBlocksZapped(true);
+    window.setTimeout(() => setLaserActive(false), 240);
+    window.setTimeout(() => setTitleBlocksZapped(false), 1400);
+  };
+
 return (
     <div
       className={`h-full w-full flex flex-col overflow-hidden select-none ${
