@@ -165,7 +165,11 @@ export const generatePrompt = (
       return generateWordPrompt(word, rng, { flipAtRatio });
     }
     case 'missing_pieces': {
-      const word = pickThemedWord(rng, score, challenge);
+      const themed = THEMED_WORDS[challenge.theme].filter((w) => w.length >= 5);
+      const word =
+        themed.length > 0 && (score < 4 || rng() < 0.75)
+          ? (themed[Math.floor(rng() * themed.length)] ?? 'ORBIT')
+          : pickClassicWord(rng, Math.max(score, 12));
       return generateWordPrompt(word, rng, { mask: true });
     }
     case 'double_trouble':

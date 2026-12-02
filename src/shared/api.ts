@@ -20,6 +20,9 @@ export type InitResponse = {
   username: string;
   dailyBest: number;
   dailyRank: number | null;
+  classicBest: number;
+  mathBest: number;
+  topDaily: LeaderboardEntry[];
   streak: StreakInfo;
 };
 

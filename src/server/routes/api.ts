@@ -167,11 +167,22 @@ api.get('/init', async (c) => {
     const username = (await reddit.getCurrentUsername()) ?? 'anonymous';
     const dateKey = getUtcDateKey();
     const dailyKey = getLeaderboardKey(postId, 'daily', dateKey);
+    const classicKey = getLeaderboardKey(postId, 'classic', dateKey);
+    const mathKey = getLeaderboardKey(postId, 'math', dateKey);
 
-    const [dailyInfo, storedStreak] = await Promise.all([
+    const [dailyInfo, classicBest, mathBest, rawTopDaily, storedStreak] = await Promise.all([
       getRankAndScore(dailyKey, username),
+      redis.zScore(classicKey, username),
+      redis.zScore(mathKey, username),
+      redis.zRange(dailyKey, 0, 2, { reverse: true, by: 'rank' }),
       readStoredStreak(postId, username),
     ]);
+
+    const topDaily: LeaderboardEntry[] = rawTopDaily.map((item, idx) => ({
+      username: item.member,
+      score: item.score,
+      rank: idx + 1,
+    }));
 
     return c.json<InitResponse>({
       type: 'init',
@@ -179,6 +190,9 @@ api.get('/init', async (c) => {
       username,
       dailyBest: dailyInfo.score,
       dailyRank: dailyInfo.rank,
+      classicBest: classicBest ?? 0,
+      mathBest: mathBest ?? 0,
+      topDaily,
       streak: buildStreakInfo(storedStreak),
     });
   } catch (error) {

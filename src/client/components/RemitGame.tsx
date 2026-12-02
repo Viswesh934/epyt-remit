@@ -192,7 +192,11 @@ export const RemitGame = () => {
         const res = await fetch('/api/init');
         if (!res.ok) return;
         const data: InitResponse = await res.json();
-        setBestScore((prev) => ({ ...prev, daily: data.dailyBest }));
+        setBestScore({
+          daily: data.dailyBest,
+          classic: data.classicBest,
+          math: data.mathBest,
+        });
         setDailyRank(data.dailyRank);
         setStreak(data.streak);
       } catch {
@@ -213,7 +217,7 @@ export const RemitGame = () => {
       const rng = rngRef.current;
       const prompt = generatePrompt(currentMode, rng, currentScore, dailyChallenge);
 
-      const lanes = [18, 34, 50, 66, 82];
+      const lanes = [22, 36, 50, 64, 78];
       let laneIndex = Math.floor(rng() * lanes.length);
       if (laneIndex === lastLaneRef.current) {
         laneIndex = (laneIndex + 1 + Math.floor(rng() * (lanes.length - 1))) % lanes.length;
@@ -721,7 +725,7 @@ export const RemitGame = () => {
                   left: `${block.xPercent}%`,
                   transform: `translate3d(-50%, ${block.y}px, 0)`,
                 }}
-                className={`absolute top-0 px-3 py-1.5 rounded-sm border-2 border-b-4 font-mono text-base sm:text-lg font-extrabold tracking-widest whitespace-nowrap transition-[box-shadow,background-color,border-color,color] duration-200 ${
+                className={`absolute top-0 px-2.5 sm:px-3 py-1.5 rounded-sm border-2 border-b-4 font-mono text-sm sm:text-lg font-extrabold tracking-wider sm:tracking-widest whitespace-nowrap transition-[box-shadow,background-color,border-color,color] duration-200 ${
                   isForward
                     ? isLight
                       ? 'bg-emerald-100 border-emerald-600 border-b-emerald-700 text-emerald-950'
@@ -741,6 +745,11 @@ export const RemitGame = () => {
                   {!isForward && <span aria-hidden="true">←</span>}
                   <span>{block.content}</span>
                   {isForward && <span aria-hidden="true">→</span>}
+                  {block.flipped && (
+                    <span className="text-[10px] opacity-75" title="Flipped mid-fall">
+                      ⇄
+                    </span>
+                  )}
                 </span>
               </div>
             );
@@ -769,6 +778,17 @@ export const RemitGame = () => {
                           ? ` · ${dailyChallenge.themeLabel}`
                           : ''}
                       </p>
+                      {isTodayDaily && bestScore.daily > 0 && (
+                        <p
+                          className={`font-mono text-[10px] uppercase tracking-wider pt-0.5 ${
+                            isLight ? 'text-emerald-700' : 'text-emerald-400/90'
+                          }`}
+                        >
+                          Best: {bestScore.daily}
+                          {dailyRank ? ` · Rank #${dailyRank}` : ''}
+                          {streak.currentStreak > 0 ? ` · ${streak.currentStreak}d Streak` : ''}
+                        </p>
+                      )}
                     </div>
                   ) : (
                     <p
@@ -1272,19 +1292,18 @@ export const RemitGame = () => {
                   _
                 </span>
               </div>
-              {buffer.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  className={`h-9 px-2.5 border border-b-2 text-xs font-mono font-bold cursor-pointer ${
-                    isLight
-                      ? 'bg-zinc-200 border-zinc-300 border-b-zinc-400 text-zinc-800 hover:bg-zinc-300'
-                      : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-300 hover:bg-zinc-700'
-                  }`}
-                >
-                  CLR
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={buffer.length === 0 || status !== 'playing'}
+                onClick={handleClear}
+                className={`h-9 w-12 shrink-0 border border-b-2 text-xs font-mono font-bold transition-opacity cursor-pointer disabled:opacity-30 disabled:cursor-default ${
+                  isLight
+                    ? 'bg-zinc-200 border-zinc-300 border-b-zinc-400 text-zinc-800 hover:bg-zinc-300'
+                    : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-300 hover:bg-zinc-700'
+                }`}
+              >
+                CLR
+              </button>
             </div>
 
             {showVirtualKeyboard && (
