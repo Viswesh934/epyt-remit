@@ -6,6 +6,14 @@ import { createRoot } from 'react-dom/client';
 import type { InitResponse } from '../shared/api';
 import { getDailyChallenge } from '../shared/daily';
 
+const TITLE_TILES = [
+  { char: 'R', flipped: false },
+  { char: 'E', flipped: true },
+  { char: 'M', flipped: false },
+  { char: 'I', flipped: false },
+  { char: 'T', flipped: false },
+] as const;
+
 export const Splash = () => {
   const daily = getDailyChallenge();
   const [initData, setInitData] = useState<InitResponse | null>(null);
@@ -26,94 +34,101 @@ export const Splash = () => {
     };
   }, []);
 
-  const topEntries = initData?.topDaily ?? [];
-  const lbHeading = topEntries.length >= 3 ? "Today's Top 3" : "Today's Best";
+  const topPlayer = initData?.topDaily[0] ?? null;
 
   return (
-    <div className="relative h-full w-full remit-stage-dark text-zinc-100 flex flex-col items-center justify-center p-4 overflow-hidden select-none">
-      {/* Quieted atmospheric Chameleon backdrop */}
-      <img
-        src="/remit-hero.jpg"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-25 blur-[1px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#08090d]/80 via-[#08090d]/60 to-[#08090d]/95"
-      />
+    <div
+      className="h-full w-full flex flex-col items-center justify-center p-4 overflow-hidden select-none"
+      style={{
+        backgroundColor: '#F2EEE6',
+        backgroundImage: 'radial-gradient(rgba(18, 22, 26, 0.08) 1px, transparent 1px)',
+        backgroundSize: '18px 18px',
+        color: '#12161A',
+      }}
+    >
+      <div className="w-full max-w-[340px] flex flex-col items-center text-center space-y-3.5">
+        {/* Title Keycaps + Daily Badge */}
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-1.5">
+            {TITLE_TILES.map((tile, idx) => (
+              <span
+                key={idx}
+                className={`w-10 h-11 rounded-lg border-2 border-b-[5px] font-mono text-2xl font-black flex items-center justify-center shadow-xs ${
+                  tile.flipped
+                    ? 'bg-[#E23A55] border-[#B82840] border-b-[#8E1C2F] text-white'
+                    : 'bg-white border-[#D6D0C4] border-b-[#C9C3B6] text-[#12161A]'
+                }`}
+              >
+                <span className={tile.flipped ? 'inline-block scale-x-[-1]' : ''}>
+                  {tile.char}
+                </span>
+              </span>
+            ))}
+          </div>
 
-      <div className="relative z-10 w-full max-w-xs text-center space-y-3">
-        {/* Title lockup with Daily #NNN */}
-        <div className="space-y-1">
-          <div className="inline-flex items-baseline justify-center gap-2">
-            <h1 className="font-mono text-4xl font-black tracking-[0.16em] text-zinc-50 drop-shadow-[0_3px_0_rgba(0,0,0,0.75)]">
-              R<span className="inline-block scale-x-[-1] text-rose-400">E</span>MIT
-            </h1>
-            <span className="font-mono text-xs font-bold text-emerald-400">
+          <div className="flex items-center justify-center gap-2 font-mono">
+            <span className="px-1.5 py-0.5 rounded bg-[#12161A] text-[#F2EEE6] text-[10px] font-bold">
               #{String(daily.dayNumber).padStart(3, '0')}
             </span>
+            <span className="text-xs font-extrabold tracking-tight text-[#12161A]">
+              Think forward. Type backward.
+            </span>
           </div>
-          <p className="font-mono text-xs font-semibold text-zinc-200">
-            Think forward. Type backward.
-          </p>
-          <p className="font-mono text-[11px] text-zinc-400">
-            Today: <span className="text-emerald-300 font-semibold">{daily.title}</span> — {daily.subtitle}
+
+          <p className="font-mono text-[11px] font-semibold text-[#4A5058]">
+            <span className="text-[#0E9F6E] font-bold">{daily.title}:</span> {daily.subtitle}
           </p>
         </div>
 
-        {/* Mechanic chips */}
-        <div className="inline-flex items-center gap-2 font-mono text-[11px] font-black">
-          <span className="px-2.5 py-1 rounded-sm border-2 border-b-4 bg-emerald-950 border-emerald-400 border-b-emerald-800 text-emerald-200">
-            TIMER →
-          </span>
-          <span className="text-zinc-400">⇄</span>
-          <span className="px-2.5 py-1 rounded-sm border-2 border-b-4 border-dashed bg-rose-950 border-rose-400 border-b-rose-800 text-rose-200">
-            ← REMIT
-          </span>
+        {/* Mini Gameplay Hero */}
+        <div className="w-full rounded-xl bg-[#0A0E11] border-2 border-[#C9C3B6] px-4 py-3.5 relative overflow-hidden">
+          <div className="flex flex-col gap-2.5 font-mono text-xs font-black tracking-wider">
+            <div className="self-start -rotate-2 px-3 py-1 rounded-sm border-2 border-b-4 bg-[#0B3B2E] border-[#0E9F6E] border-b-[#076B4A] text-[#A7F3D0] inline-flex items-center gap-1.5">
+              <span>TIMER</span>
+              <span className="px-1 rounded-xs bg-[#0E9F6E] text-[#052E21] text-[10px]">→</span>
+            </div>
+
+            <div className="self-end rotate-2 px-3 py-1 rounded-sm border-2 border-b-4 border-dashed bg-[#3B0F1B] border-[#FF5C7A] border-b-[#9E1C36] text-[#FECDD3] inline-flex items-center gap-1.5">
+              <span className="px-1 rounded-xs bg-[#E23A55] text-white text-[10px]">←</span>
+              <span>
+                <span className="opacity-55">BU</span>
+                <span className="text-white underline">G</span>
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Primary CTA */}
+        {/* Primary Keycap CTA */}
         <button
           type="button"
           onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
-          className="w-full py-2.5 rounded-xl bg-zinc-200 text-zinc-950 border-2 border-zinc-100 border-b-[6px] border-b-zinc-500 font-mono text-sm font-black uppercase tracking-[0.16em] hover:bg-white active:translate-y-[3px] active:border-b-[3px] transition-all cursor-pointer shadow-lg shadow-black/70"
+          className="w-full py-3 rounded-xl bg-[#0E9F6E] text-white border-2 border-[#12B881] border-b-[6px] border-b-[#086A49] font-mono text-sm font-black uppercase tracking-[0.16em] hover:bg-[#10B57D] active:translate-y-[3px] active:border-b-[3px] transition-all cursor-pointer shadow-md"
         >
           ▶ Play Today’s Run
         </button>
 
-        {/* Quiet floating social proof + streak */}
-        <div className="pt-1 space-y-1.5 text-[11px] font-mono">
-          <div className="flex items-center justify-center gap-2 text-zinc-300">
-            {initData && initData.dailyBest > 0 ? (
-              <span>
-                Best <strong className="text-emerald-400">{initData.dailyBest}</strong>
-                {initData.dailyRank ? ` (#${initData.dailyRank})` : ''}
-              </span>
-            ) : (
-              <span>{context.username ? `u/${context.username}` : '60s Daily Arcade'}</span>
-            )}
-            {initData && initData.streak.currentStreak > 0 && (
-              <span className="px-1.5 py-0.5 rounded bg-amber-950/70 border border-amber-500/40 text-amber-300 text-[10px] font-bold">
-                🔥 {initData.streak.currentStreak}d
-              </span>
-            )}
-          </div>
-
-          {topEntries.length > 0 ? (
-            <div className="space-y-0.5 text-[10px] text-zinc-400">
-              <div className="uppercase tracking-wider text-zinc-500 text-[9px]">{lbHeading}</div>
-              {topEntries.map((entry) => (
-                <div key={entry.username} className="flex items-center justify-between px-4">
-                  <span className="truncate">
-                    <span className="text-zinc-500 mr-1">#{entry.rank}</span>u/{entry.username}
-                  </span>
-                  <span className="font-bold text-emerald-400 tabular-nums">{entry.score}</span>
-                </div>
-              ))}
-            </div>
+        {/* Challenge Pill + Personal Proof */}
+        <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-[11px]">
+          {topPlayer ? (
+            <span className="px-2.5 py-1 rounded-full bg-white border border-[#C9C3B6] text-[#12161A] font-bold shadow-2xs">
+              👑 u/{topPlayer.username} · {topPlayer.score} — beat it
+            </span>
           ) : (
-            <p className="text-[10px] text-zinc-400">Be the first to score today</p>
+            <span className="px-2.5 py-1 rounded-full bg-white/80 border border-[#D6D0C4] text-[#4A5058] font-semibold">
+              {context.username ? `u/${context.username} · Be first on today’s board` : 'Be first on today’s board'}
+            </span>
+          )}
+
+          {initData && initData.dailyBest > 0 && (
+            <span className="px-2 py-1 rounded-full bg-[#12161A] text-[#F2EEE6] text-[10px] font-bold">
+              Best {initData.dailyBest}
+            </span>
+          )}
+
+          {initData && initData.streak.currentStreak > 0 && (
+            <span className="px-2 py-1 rounded-full bg-[#FFF4E5] border border-[#F59E0B]/60 text-[#B45309] text-[10px] font-bold">
+              🔥 {initData.streak.currentStreak}d
+            </span>
           )}
         </div>
       </div>
