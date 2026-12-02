@@ -128,6 +128,22 @@ const LaserIcon = () => (
   </svg>
 );
 
+const ShareIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
+    <path d="M13 4.5a2.5 2.5 0 1 1 .702 1.737L6.97 9.604a2.518 2.518 0 0 1 0 .792l6.733 3.367a2.5 2.5 0 1 1-.671 1.341l-6.733-3.367a2.5 2.5 0 1 1 0-3.474l6.733-3.367A2.52 2.52 0 0 1 13 4.5Z" />
+  </svg>
+);
+
+const HomeIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      d="M9.293 2.293a1 1 0 0 1 1.414 0l7 7A1 1 0 0 1 17 11h-1v6a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6H3a1 1 0 0 1-.707-1.707l7-7Z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
+
 const RemitWordmark = ({ className = '' }: { className?: string }) => (
   <span className={`inline-flex items-baseline font-mono font-black tracking-[0.16em] ${className}`}>
     <span className="mr-[0.04em]">R</span>
@@ -1312,94 +1328,68 @@ return (
                   </div>
                 )}
 
-                {mode === 'daily' && isRankedDaily ? (
-                  <div className="space-y-2">
-                    <p className="font-mono text-[10px] text-zinc-400">
-                      Posts: “RƎMIT #{String(dailyChallenge.dayNumber).padStart(3, '0')} · {stats.score} pts · {accuracyPct}%”
-                    </p>
-                    <button
-                      type="button"
-                      disabled={sharing || shared}
-                      onClick={() => {
-                        setSharing(true);
-                        void fetch('/api/share', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            score: stats.score,
-                            forwardCleared: stats.forwardCleared,
-                            reverseCleared: stats.reverseCleared,
-                            accuracyPct,
-                            dayNumber: dailyChallenge.dayNumber,
-                            title: dailyChallenge.title,
-                            dailyRank,
-                            streak: streak.currentStreak,
-                          }),
-                        })
-                          .then(async (res) => {
-                            const data: ShareScoreResponse = await res.json();
-                            if (data.ok) {
-                              setShared(true);
-                              showToast('Score posted to comments!');
-                            } else {
-                              showToast(data.message ?? 'Could not post comment');
-                            }
-                          })
-                          .catch(() => {
-                            showToast('Could not post comment');
-                          })
-                          .finally(() => setSharing(false));
-                      }}
-                      className="w-full py-2.5 rounded-lg bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-xs font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer disabled:opacity-60"
-                    >
-                      {shared ? 'Shared to Comments ✓' : sharing ? 'Sharing...' : 'Share to Comments'}
-                    </button>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => startRound(mode)}
-                        className={`py-2 rounded-lg border border-b-[3px] font-mono text-[11px] font-bold uppercase active:translate-y-[1px] cursor-pointer ${
-                          isLight
-                            ? 'bg-zinc-100 text-zinc-900 border-zinc-300 border-b-zinc-400 hover:bg-zinc-200'
-                            : 'bg-zinc-800 text-zinc-100 border-zinc-600 border-b-zinc-950 hover:bg-zinc-700'
-                        }`}
-                      >
-                        Play Again
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStatus('ready');
-                          setBuffer('');
-                          setBlocks([]);
-                          blocksRef.current = [];
-                          setTimeLeftMs(roundDurationMs);
-                        }}
-                        className={`py-2 rounded-lg border border-b-[3px] font-mono text-[11px] font-bold uppercase active:translate-y-[1px] cursor-pointer ${
-                          isLight
-                            ? 'bg-zinc-100 text-zinc-700 border-zinc-300 border-b-zinc-400 hover:bg-zinc-200'
-                            : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
-                        }`}
-                      >
-                        Menu
-                      </button>
-                    </div>
-                    <p className="font-mono text-[9px] text-zinc-400">
-                      Replays allowed · highest score counts · Next in {countdown} ({tomorrowChallenge.title})
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => startRound(mode)}
-                      className="w-full py-2.5 rounded-lg bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
+                      className="flex-1 py-2.5 rounded-lg bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
                     >
                       Play Again
                     </button>
+
+                    {mode === 'daily' && isRankedDaily && (
+                      <button
+                        type="button"
+                        title={shared ? 'Shared to Comments' : 'Share to Comments'}
+                        aria-label="Share to Comments"
+                        disabled={sharing || shared}
+                        onClick={() => {
+                          setSharing(true);
+                          void fetch('/api/share', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              score: stats.score,
+                              forwardCleared: stats.forwardCleared,
+                              reverseCleared: stats.reverseCleared,
+                              accuracyPct,
+                              dayNumber: dailyChallenge.dayNumber,
+                              title: dailyChallenge.title,
+                              dailyRank,
+                              streak: streak.currentStreak,
+                            }),
+                          })
+                            .then(async (res) => {
+                              const data: ShareScoreResponse = await res.json();
+                              if (data.ok) {
+                                setShared(true);
+                                showToast('Score posted to comments!');
+                              } else {
+                                showToast(data.message ?? 'Could not post comment');
+                              }
+                            })
+                            .catch(() => {
+                              showToast('Could not post comment');
+                            })
+                            .finally(() => setSharing(false));
+                        }}
+                        className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-lg border border-b-4 active:translate-y-[2px] active:border-b-2 cursor-pointer disabled:opacity-50 ${
+                          shared
+                            ? 'bg-emerald-950 border-emerald-500 border-b-emerald-800 text-emerald-300'
+                            : isLight
+                              ? 'bg-zinc-100 text-zinc-800 border-zinc-300 border-b-zinc-400 hover:bg-zinc-200'
+                              : 'bg-zinc-800 text-zinc-100 border-zinc-600 border-b-zinc-950 hover:bg-zinc-700'
+                        }`}
+                      >
+                        {shared ? '✓' : <ShareIcon />}
+                      </button>
+                    )}
+
                     <button
                       type="button"
+                      title="Menu"
+                      aria-label="Menu"
                       onClick={() => {
                         setStatus('ready');
                         setBuffer('');
@@ -1407,16 +1397,22 @@ return (
                         blocksRef.current = [];
                         setTimeLeftMs(roundDurationMs);
                       }}
-                      className={`w-full py-2 rounded-lg border border-b-[3px] font-mono text-[11px] font-bold uppercase active:translate-y-[1px] cursor-pointer ${
+                      className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-lg border border-b-4 active:translate-y-[2px] active:border-b-2 cursor-pointer ${
                         isLight
-                          ? 'bg-zinc-100 text-zinc-800 border-zinc-300 border-b-zinc-400 hover:bg-zinc-200'
+                          ? 'bg-zinc-100 text-zinc-700 border-zinc-300 border-b-zinc-400 hover:bg-zinc-200'
                           : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
                       }`}
                     >
-                      Menu
+                      <HomeIcon />
                     </button>
                   </div>
-                )}
+
+                  {mode === 'daily' && isRankedDaily && (
+                    <p className="font-mono text-[10px] text-zinc-400">
+                      Next in {countdown} · {tomorrowChallenge.title}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           )}
