@@ -68,6 +68,19 @@ body,
   animation: remit-float 3.4s ease-in-out infinite;
 }
 
+@keyframes block-spawn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-block-spawn {
+  animation: block-spawn 160ms ease-out;
+}
+
 @keyframes block-dissolve {
   0% {
     opacity: 1;

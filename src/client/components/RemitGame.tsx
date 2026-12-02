@@ -105,8 +105,8 @@ const MirrorIcon = () => (
 );
 
 const RemitWordmark = ({ className = '' }: { className?: string }) => (
-  <span className={`inline-flex items-baseline font-mono font-black tracking-[0.22em] ${className}`}>
-    <span>R</span>
+  <span className={`inline-flex items-baseline font-mono font-black tracking-[0.16em] ${className}`}>
+    <span className="mr-[0.04em]">R</span>
     <span className="inline-block scale-x-[-1] text-rose-400">E</span>
     <span>MIT</span>
   </span>
@@ -222,7 +222,14 @@ export const RemitGame = () => {
       if (activeCount >= MAX_ACTIVE_BLOCKS) return;
 
       const rng = rngRef.current;
-      const prompt = generatePrompt(currentMode, rng, currentScore, dailyChallenge);
+      let prompt = generatePrompt(currentMode, rng, currentScore, dailyChallenge);
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const hasDuplicate = blocksRef.current.some(
+          (b) => !b.clearing && b.content === prompt.content
+        );
+        if (!hasDuplicate) break;
+        prompt = generatePrompt(currentMode, rng, currentScore, dailyChallenge);
+      }
 
       const lanes = [22, 36, 50, 64, 78];
       let laneIndex = Math.floor(rng() * lanes.length);
@@ -246,7 +253,7 @@ export const RemitGame = () => {
         answer: prompt.answer,
         direction: prompt.direction,
         xPercent: lanes[laneIndex] ?? 50,
-        y: -44,
+        y: 12,
         speed,
         clearing: false,
         flipAtRatio: prompt.flipAtRatio,
@@ -448,9 +455,15 @@ export const RemitGame = () => {
     (nextBuffer: string) => {
       if (status !== 'playing') return;
 
-      const matchIndex = blocksRef.current.findIndex(
-        (b) => !b.clearing && b.answer === nextBuffer
-      );
+      let matchIndex = -1;
+      let highestY = -Infinity;
+      for (let i = 0; i < blocksRef.current.length; i++) {
+        const b = blocksRef.current[i];
+        if (b && !b.clearing && b.answer === nextBuffer && b.y > highestY) {
+          highestY = b.y;
+          matchIndex = i;
+        }
+      }
 
       if (matchIndex !== -1) {
         const matched = blocksRef.current[matchIndex];
@@ -569,6 +582,15 @@ export const RemitGame = () => {
     mode,
     dailyChallenge.modifier
   );
+  const isFinalTenSec = status === 'playing' && timeLeftMs <= 10_000 && timeLeftMs > 0;
+  let lowestBlockId: string | null = null;
+  let lowestY = -Infinity;
+  for (const b of blocks) {
+    if (!b.clearing && b.y > lowestY) {
+      lowestY = b.y;
+      lowestBlockId = b.id;
+    }
+  }
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -608,30 +630,32 @@ export const RemitGame = () => {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <div
-              className={`flex rounded p-0.5 border font-mono text-[10px] sm:text-[11px] font-bold ${
-                isLight ? 'bg-zinc-200 border-zinc-300' : 'bg-[#09090b] border-zinc-800'
-              }`}
-            >
-              {(['daily', 'classic', 'math'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => switchMode(tab)}
-                  className={`px-2 py-1 rounded-sm uppercase cursor-pointer transition-colors ${
-                    mode === tab
-                      ? isLight
-                        ? 'bg-zinc-900 text-white'
-                        : 'bg-zinc-100 text-zinc-950'
-                      : isLight
-                        ? 'text-zinc-600 hover:text-zinc-900'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
+            {status !== 'playing' && (
+              <div
+                className={`flex rounded p-0.5 border font-mono text-[10px] sm:text-[11px] font-bold ${
+                  isLight ? 'bg-zinc-200 border-zinc-300' : 'bg-[#09090b] border-zinc-800'
+                }`}
+              >
+                {(['daily', 'classic', 'math'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => switchMode(tab)}
+                    className={`px-2 py-1 rounded-sm uppercase cursor-pointer transition-colors ${
+                      mode === tab
+                        ? isLight
+                          ? 'bg-white text-zinc-900 border border-zinc-300 shadow-2xs'
+                          : 'bg-zinc-800 text-zinc-100 border border-zinc-600'
+                        : isLight
+                          ? 'text-zinc-600 hover:text-zinc-900 border border-transparent'
+                          : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <button
               type="button"
@@ -651,7 +675,7 @@ export const RemitGame = () => {
                   ? 'bg-rose-950 border-rose-500 border-b-rose-700 text-rose-300'
                   : isLight
                     ? 'bg-white border-zinc-300 border-b-zinc-400 text-zinc-700 hover:bg-zinc-50'
-                    : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-200 hover:bg-zinc-700'
+                    : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-300 hover:bg-zinc-700'
               }`}
             >
               <MirrorIcon />
@@ -663,8 +687,8 @@ export const RemitGame = () => {
               aria-label="Leaderboard"
               className={`w-8 h-8 flex items-center justify-center rounded border border-b-2 active:translate-y-[1px] cursor-pointer ${
                 isLight
-                  ? 'bg-white border-zinc-300 border-b-zinc-400 text-amber-500 hover:bg-zinc-50'
-                  : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-amber-400 hover:bg-zinc-700'
+                  ? 'bg-white border-zinc-300 border-b-zinc-400 text-zinc-700 hover:bg-zinc-50'
+                  : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-300 hover:bg-zinc-700'
               }`}
             >
               <TrophyIcon />
@@ -677,7 +701,7 @@ export const RemitGame = () => {
               className={`w-8 h-8 flex items-center justify-center rounded border border-b-2 active:translate-y-[1px] cursor-pointer ${
                 isLight
                   ? 'bg-white border-zinc-300 border-b-zinc-400 text-zinc-700 hover:bg-zinc-50'
-                  : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-200 hover:bg-zinc-700'
+                  : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-300 hover:bg-zinc-700'
               }`}
             >
               <SettingsIcon />
@@ -690,7 +714,7 @@ export const RemitGame = () => {
               className={`w-8 h-8 flex items-center justify-center rounded border border-b-2 active:translate-y-[1px] cursor-pointer ${
                 isLight
                   ? 'bg-white border-zinc-300 border-b-zinc-400 text-zinc-700 hover:bg-zinc-50'
-                  : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-200 hover:bg-zinc-700'
+                  : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-300 hover:bg-zinc-700'
               }`}
             >
               <HelpIcon />
@@ -704,27 +728,33 @@ export const RemitGame = () => {
             isLight ? 'bg-zinc-50 border-zinc-300' : 'bg-[#09090b] border-zinc-800'
           }`}
         >
-          <div className="h-10 px-4 flex items-center justify-between font-mono text-xs tracking-wider uppercase">
+          <div className="h-11 px-4 flex items-center justify-between font-mono text-xs uppercase">
             <div className="flex items-center gap-1.5">
               <ClockIcon />
               <span
-                className={`text-base font-bold tabular-nums ${
-                  isLight ? 'text-zinc-900' : 'text-zinc-100'
+                className={`text-lg font-bold tabular-nums transition-colors ${
+                  isFinalTenSec
+                    ? 'text-amber-400'
+                    : isLight
+                      ? 'text-zinc-900'
+                      : 'text-zinc-100'
                 }`}
               >
                 {formatTime(timeLeftMs)}
               </span>
             </div>
-            <div className="text-[11px] font-mono text-zinc-500">
-              {mode === 'daily'
-                ? `${dailyChallenge.dayLabel} · ${dailyChallenge.title}`
-                : `BEST ${bestScore[mode]}`}
+            <div className={`text-[11px] font-mono ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
+              {mirrorWorld
+                ? 'MIRROR WORLD'
+                : mode === 'daily'
+                  ? `${dailyChallenge.dayLabel} · ${dailyChallenge.title}`
+                  : `BEST ${bestScore[mode]}`}
             </div>
             <div className={`flex items-center gap-2 ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
               <span>SCORE</span>
               <span
                 key={stats.score}
-                className={`inline-block text-base font-bold tabular-nums animate-score-pop ${
+                className={`inline-block text-xl font-black tabular-nums animate-score-pop ${
                   isLight ? 'text-emerald-600' : 'text-emerald-400'
                 }`}
               >
@@ -734,7 +764,9 @@ export const RemitGame = () => {
           </div>
           <div className={`h-[2px] w-full ${isLight ? 'bg-zinc-200' : 'bg-zinc-900'}`}>
             <div
-              className="h-full bg-emerald-500/80 transition-[width] duration-100 ease-linear"
+              className={`h-full transition-[width,background-color] duration-150 ease-linear ${
+                isFinalTenSec ? 'bg-amber-400' : 'bg-emerald-500/80'
+              }`}
               style={{ width: `${Math.max(0, Math.min(100, (timeLeftMs / roundDurationMs) * 100))}%` }}
             />
           </div>
@@ -747,17 +779,24 @@ export const RemitGame = () => {
             isLight ? 'remit-well-bg-light' : 'remit-well-bg'
           }`}
         >
-          {/* Drop-zone threshold line */}
+          {/* Visible Landing Floor */}
           <div
-            className={`pointer-events-none absolute inset-x-0 bottom-4 border-t border-dashed ${
-              isLight ? 'border-zinc-300' : 'border-zinc-800'
+            className={`pointer-events-none absolute inset-x-0 bottom-4 border-t-2 border-dashed flex justify-end px-3 ${
+              isLight
+                ? 'border-zinc-400/80 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]'
+                : 'border-zinc-600/80 shadow-[0_-2px_12px_rgba(16,185,129,0.08)]'
             }`}
-          />
+          >
+            <span className="font-mono text-[9px] uppercase tracking-wider text-zinc-500 -translate-y-3.5 bg-transparent px-1">
+              Drop Zone
+            </span>
+          </div>
 
           {blocks.map((block) => {
             const isForward = block.direction === 'forward';
             const isTargeted =
               buffer.length > 0 && !block.clearing && block.answer.startsWith(buffer);
+            const isLowest = block.id === lowestBlockId && !block.clearing;
             const isSameLenWord = block.content.length === block.answer.length;
             const matchLen = isTargeted && isSameLenWord ? buffer.length : 0;
 
@@ -768,24 +807,37 @@ export const RemitGame = () => {
                   left: `${block.xPercent}%`,
                   transform: `translate3d(-50%, ${block.y}px, 0)`,
                 }}
-                className={`absolute top-0 px-2.5 sm:px-3 py-1.5 rounded-sm border-2 border-b-4 font-mono text-sm sm:text-lg font-extrabold tracking-wider sm:tracking-widest whitespace-nowrap transition-[box-shadow,background-color,border-color,color] duration-200 ${
+                className={`animate-block-spawn absolute top-0 px-2.5 sm:px-3 py-1.5 rounded-sm border-2 border-b-4 font-mono text-sm sm:text-lg font-extrabold tracking-wider whitespace-nowrap transition-[box-shadow,background-color,border-color,color] duration-200 ${
                   isForward
                     ? isLight
                       ? 'bg-emerald-100 border-emerald-600 border-b-emerald-700 text-emerald-950'
                       : 'bg-emerald-950 border-emerald-500 border-b-emerald-800 text-emerald-200'
                     : isLight
-                      ? 'bg-rose-100 border-rose-600 border-b-rose-700 text-rose-950'
-                      : 'bg-rose-950 border-rose-500 border-b-rose-800 text-rose-200'
+                      ? 'border-dashed bg-rose-100 border-rose-600 border-b-rose-700 text-rose-950'
+                      : 'border-dashed bg-rose-950 border-rose-500 border-b-rose-800 text-rose-200'
                 } ${
                   isTargeted
                     ? isLight
-                      ? 'ring-2 ring-zinc-900/70'
-                      : 'ring-2 ring-zinc-100/80'
-                    : ''
+                      ? 'ring-2 ring-zinc-900/80'
+                      : 'ring-2 ring-zinc-100/90'
+                    : isLowest
+                      ? isForward
+                        ? 'ring-1 ring-emerald-400/55'
+                        : 'ring-1 ring-rose-400/55'
+                      : ''
                 } ${block.clearing ? 'animate-block-dissolve' : ''}`}
               >
                 <span className="inline-flex items-center gap-1.5">
-                  {!isForward && <span aria-hidden="true">←</span>}
+                  {!isForward && (
+                    <span
+                      aria-hidden="true"
+                      className={`px-1 rounded-xs text-xs font-black ${
+                        isLight ? 'bg-rose-200 text-rose-900' : 'bg-rose-900/90 text-rose-200'
+                      }`}
+                    >
+                      ←
+                    </span>
+                  )}
                   {matchLen > 0 ? (
                     isForward ? (
                       <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>
@@ -809,9 +861,18 @@ export const RemitGame = () => {
                       {block.content}
                     </span>
                   )}
-                  {isForward && <span aria-hidden="true">→</span>}
+                  {isForward && (
+                    <span
+                      aria-hidden="true"
+                      className={`px-1 rounded-xs text-xs font-black ${
+                        isLight ? 'bg-emerald-200 text-emerald-900' : 'bg-emerald-900/90 text-emerald-200'
+                      }`}
+                    >
+                      →
+                    </span>
+                  )}
                   {block.flipped && (
-                    <span className="text-[10px] opacity-75" title="Flipped mid-fall">
+                    <span className="text-[10px] opacity-80" title="Flipped mid-fall">
                       ⇄
                     </span>
                   )}
@@ -920,7 +981,10 @@ export const RemitGame = () => {
                 <button
                   type="button"
                   aria-label="Play"
-                  onClick={() => startRound(mode)}
+                  onClick={() => {
+                    soundEngine.playKeyTap();
+                    startRound(mode);
+                  }}
                   className={`group relative mt-1 px-9 py-3.5 rounded-xl border-2 border-b-[7px] active:translate-y-[4px] active:border-b-[3px] transition-all cursor-pointer shadow-xl ${
                     isLight
                       ? 'bg-zinc-200 border-zinc-400 border-b-zinc-500 hover:bg-white shadow-zinc-400/50'
@@ -940,24 +1004,24 @@ export const RemitGame = () => {
               <div className="relative z-10 space-y-1.5 pointer-events-none">
                 {mode === 'daily' && isTodayDaily && (bestScore.daily > 0 || streak.currentStreak > 0) ? (
                   <p
-                    className={`font-mono text-[11px] font-bold uppercase tracking-wider ${
+                    className={`font-mono text-xs font-bold uppercase ${
                       isLight ? 'text-emerald-700' : 'text-emerald-400'
                     }`}
                   >
-                    Best: {bestScore.daily}
+                    Best {bestScore.daily}
                     {dailyRank ? ` · Rank #${dailyRank}` : ''}
-                    {streak.currentStreak > 0 ? ` · ${streak.currentStreak}d Streak` : ''}
+                    {streak.currentStreak > 0 ? ` · 🔥 ${streak.currentStreak}d` : ''}
                   </p>
                 ) : mode !== 'daily' && bestScore[mode] > 0 ? (
                   <p
-                    className={`font-mono text-[11px] font-bold uppercase tracking-wider ${
+                    className={`font-mono text-xs font-bold uppercase ${
                       isLight ? 'text-emerald-700' : 'text-emerald-400'
                     }`}
                   >
                     Personal Best: {bestScore[mode]}
                   </p>
                 ) : null}
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+                <p className={`font-mono text-[11px] ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
                   <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>{ex1Prompt}</span>{' '}
                   {ex1Ans} ·{' '}
                   <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>{ex2Prompt}</span>{' '}
@@ -1422,35 +1486,33 @@ export const RemitGame = () => {
               isLight ? 'border-zinc-300 bg-zinc-100' : 'border-zinc-800 bg-[#121216]'
             }`}
           >
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center gap-2.5">
               <div
-                className={`min-w-[170px] h-9 px-3 border-2 flex items-center justify-center font-mono text-base font-bold tracking-[0.22em] transition-colors ${
+                className={`min-w-[200px] sm:min-w-[240px] h-11 px-4 rounded-md border-2 border-b-4 flex items-center justify-center font-mono text-xl font-black tracking-[0.2em] transition-colors ${
                   hasDeadBuffer
                     ? isLight
-                      ? 'bg-rose-50 border-rose-500 text-rose-700'
-                      : 'bg-[#09090b] border-rose-500/70 text-rose-300'
+                      ? 'bg-rose-50 border-rose-500 border-b-rose-700 text-rose-700'
+                      : 'bg-[#09090b] border-rose-500 border-b-rose-800 text-rose-300'
                     : isLight
-                      ? 'bg-white border-zinc-300 text-zinc-900'
-                      : 'bg-[#09090b] border-zinc-800 text-zinc-100'
+                      ? 'bg-white border-zinc-300 border-b-zinc-400 text-zinc-900'
+                      : 'bg-[#09090b] border-zinc-600 border-b-zinc-800 text-zinc-100'
                 }`}
               >
                 <span>{buffer}</span>
                 <span
-                  className={`animate-pulse ${
-                    hasDeadBuffer ? 'text-rose-500' : 'text-emerald-500'
+                  className={`inline-block w-2.5 h-5 ml-0.5 align-middle animate-pulse ${
+                    hasDeadBuffer ? 'bg-rose-500' : 'bg-emerald-400'
                   }`}
-                >
-                  _
-                </span>
+                />
               </div>
               <button
                 type="button"
                 disabled={buffer.length === 0 || status !== 'playing'}
                 onClick={handleClear}
-                className={`h-9 w-12 shrink-0 border border-b-2 text-xs font-mono font-bold transition-opacity cursor-pointer disabled:opacity-30 disabled:cursor-default ${
+                className={`h-11 px-3.5 shrink-0 rounded-md border border-b-[3px] text-xs font-mono font-bold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-default ${
                   isLight
-                    ? 'bg-zinc-200 border-zinc-300 border-b-zinc-400 text-zinc-800 hover:bg-zinc-300'
-                    : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-300 hover:bg-zinc-700'
+                    ? 'bg-zinc-200 border-zinc-400 border-b-zinc-500 text-zinc-800 hover:bg-zinc-300'
+                    : 'bg-zinc-800 border-zinc-500 border-b-zinc-950 text-zinc-200 hover:bg-zinc-700'
                 }`}
               >
                 CLR
