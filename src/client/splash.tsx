@@ -36,15 +36,19 @@ export const Splash = () => {
 
   return (
     <div
-      className="h-full w-full flex flex-col items-center justify-center p-4 overflow-hidden select-none"
+      className="relative h-full w-full flex flex-col items-center justify-center p-4 overflow-hidden select-none"
       style={{
         backgroundColor: '#F2EEE6',
-        backgroundImage: 'radial-gradient(rgba(18, 22, 26, 0.08) 1px, transparent 1px)',
-        backgroundSize: '18px 18px',
         color: '#12161A',
       }}
     >
-      <div className="w-full max-w-[340px] flex flex-col items-center text-center space-y-3.5">
+      <img
+        src="/splash-bg.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-85"
+      />
+      <div className="relative z-10 w-full max-w-[340px] flex flex-col items-center text-center space-y-3.5">
         {/* Title Keycaps + Daily Badge */}
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5">
@@ -105,21 +109,15 @@ export const Splash = () => {
           ▶ Play Today’s Run
         </button>
 
-        {/* Clean Single-Line Streak & Personal Best */}
+        {/* Clean Single-Line Streak */}
         <div className="flex items-center justify-center gap-2 font-mono text-[11px]">
-          {initData && initData.dailyBest > 0 ? (
-            <span className="px-2.5 py-0.5 rounded-full bg-[#12161A] text-[#F2EEE6] text-[10px] font-bold">
-              Best {initData.dailyBest}
+          {initData && initData.streak.currentStreak > 0 ? (
+            <span className="px-2.5 py-0.5 rounded-full bg-[#FFF4E5] border border-[#F59E0B]/60 text-[#B45309] text-[10px] font-bold">
+              🔥 {initData.streak.currentStreak}d Streak
             </span>
           ) : (
             <span className="text-[11px] font-semibold text-[#4A5058]">
               {context.username ? `u/${context.username} · 60s Daily Arcade` : '60s Daily Arcade'}
-            </span>
-          )}
-
-          {initData && initData.streak.currentStreak > 0 && (
-            <span className="px-2.5 py-0.5 rounded-full bg-[#FFF4E5] border border-[#F59E0B]/60 text-[#B45309] text-[10px] font-bold">
-              🔥 {initData.streak.currentStreak}d Streak
             </span>
           )}
         </div>
