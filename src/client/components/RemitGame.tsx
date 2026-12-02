@@ -97,6 +97,12 @@ const TrophyIcon = () => (
   </svg>
 );
 
+const MirrorIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
+    <path d="M10 2a.75.75 0 0 1 .75.75v14.5a.75.75 0 0 1-1.5 0V2.75A.75.75 0 0 1 10 2ZM7.5 5.25a.75.75 0 0 0-1.28-.53l-3.5 3.5a.75.75 0 0 0 0 1.06l3.5 3.5a.75.75 0 0 0 1.28-.53v-7Zm5 0v7a.75.75 0 0 0 1.28.53l3.5-3.5a.75.75 0 0 0 0-1.06l-3.5-3.5a.75.75 0 0 0-1.28.53Z" />
+  </svg>
+);
+
 const RemitWordmark = ({ className = '' }: { className?: string }) => (
   <span className={`inline-flex items-baseline font-mono font-black tracking-[0.22em] ${className}`}>
     <span>R</span>
@@ -116,6 +122,8 @@ export const RemitGame = () => {
   }, [dayOffset]);
   const isTodayDaily = dayOffset === 0;
   const [mode, setMode] = useState<GameMode>('daily');
+  const [mirrorWorld, setMirrorWorld] = useState(false);
+  const isRankedDaily = mode === 'daily' && isTodayDaily && !mirrorWorld;
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       const saved = window.localStorage.getItem('remit-theme');
@@ -286,7 +294,7 @@ export const RemitGame = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: targetMode,
-          isTodayDaily: targetMode === 'daily' && isTodayDaily,
+          isTodayDaily: targetMode === 'daily' && isTodayDaily && !mirrorWorld,
         }),
       })
         .then(async (res) => {
@@ -298,7 +306,7 @@ export const RemitGame = () => {
           // Ignore in offline preview
         });
     },
-    [dailyChallenge.seed, isTodayDaily, mode, spawnBlock]
+    [dailyChallenge.seed, isTodayDaily, mirrorWorld, mode, spawnBlock]
   );
 
   useEffect(() => {
@@ -335,7 +343,7 @@ export const RemitGame = () => {
             body: JSON.stringify({
               runId: activeRunId,
               mode,
-              isTodayDaily: mode === 'daily' && isTodayDaily,
+              isTodayDaily: isRankedDaily,
               score: finalStats.score,
               forwardCleared: finalStats.forwardCleared,
               reverseCleared: finalStats.reverseCleared,
@@ -428,7 +436,7 @@ export const RemitGame = () => {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isTodayDaily, mode, spawnBlock, status, usesAlpha, usesDigits]);
+  }, [isRankedDaily, mode, spawnBlock, status, usesAlpha, usesDigits]);
 
   const applyInputBuffer = useCallback(
     (nextBuffer: string) => {
@@ -621,6 +629,29 @@ export const RemitGame = () => {
 
             <button
               type="button"
+              onClick={() => {
+                setMirrorWorld((prev) => !prev);
+                setOverlay('none');
+                setStatus('ready');
+                setBuffer('');
+                setBlocks([]);
+                blocksRef.current = [];
+                setTimeLeftMs(ROUND_DURATION_MS);
+              }}
+              title="Mirror World (Inverts letters)"
+              aria-label="Mirror World"
+              className={`w-8 h-8 flex items-center justify-center rounded border border-b-2 active:translate-y-[1px] cursor-pointer ${
+                mirrorWorld
+                  ? 'bg-rose-950 border-rose-500 border-b-rose-700 text-rose-300'
+                  : isLight
+                    ? 'bg-white border-zinc-300 border-b-zinc-400 text-zinc-700 hover:bg-zinc-50'
+                    : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-200 hover:bg-zinc-700'
+              }`}
+            >
+              <MirrorIcon />
+            </button>
+            <button
+              type="button"
               onClick={() => setOverlay(overlay === 'leaderboard' ? 'none' : 'leaderboard')}
               title="Leaderboard"
               aria-label="Leaderboard"
@@ -751,14 +782,14 @@ export const RemitGame = () => {
                   {!isForward && <span aria-hidden="true">←</span>}
                   {matchLen > 0 ? (
                     isForward ? (
-                      <span>
+                      <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>
                         <span className={isLight ? 'text-emerald-600 underline' : 'text-white'}>
                           {block.content.slice(0, matchLen)}
                         </span>
                         <span className="opacity-55">{block.content.slice(matchLen)}</span>
                       </span>
                     ) : (
-                      <span>
+                      <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>
                         <span className="opacity-55">
                           {block.content.slice(0, block.content.length - matchLen)}
                         </span>
@@ -768,7 +799,9 @@ export const RemitGame = () => {
                       </span>
                     )
                   ) : (
-                    <span>{block.content}</span>
+                    <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>
+                      {block.content}
+                    </span>
                   )}
                   {isForward && <span aria-hidden="true">→</span>}
                   {block.flipped && (
@@ -788,17 +821,37 @@ export const RemitGame = () => {
                 isLight ? 'remit-stage-light' : 'remit-stage-dark'
               }`}
             >
-              {/* 3D Perspective Floor Grid */}
+              {/* Chameleon Hero Art Background */}
+              <img
+                src="/remit-hero.jpg"
+                alt=""
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 w-full h-full object-cover object-center ${
+                  isLight ? 'opacity-25' : 'opacity-45'
+                }`}
+              />
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-x-[-30%] bottom-[-28%] h-[65%] ${
-                  isLight ? 'remit-perspective-grid-light' : 'remit-perspective-grid'
+                className={`pointer-events-none absolute inset-0 ${
+                  isLight
+                    ? 'bg-gradient-to-b from-zinc-100/75 via-zinc-100/45 to-zinc-100/85'
+                    : 'bg-gradient-to-b from-[#08090d]/70 via-[#08090d]/35 to-[#08090d]/85'
                 }`}
               />
 
               {/* Top Daily / Mode Pill */}
-              <div className="relative z-10 flex items-center gap-2 px-3 py-1 rounded-full border text-[11px] font-mono uppercase tracking-wider backdrop-blur-xs bg-black/25 border-zinc-700/80 text-zinc-300">
-                {mode === 'daily' ? (
+              <div
+                className={`relative z-10 flex items-center gap-2 px-3 py-1 rounded-full border text-[11px] font-mono uppercase tracking-wider backdrop-blur-xs ${
+                  mirrorWorld
+                    ? 'bg-rose-950/80 border-rose-500/70 text-rose-200'
+                    : isLight
+                      ? 'bg-white/80 border-zinc-300 text-zinc-800'
+                      : 'bg-black/45 border-zinc-700/80 text-zinc-300'
+                }`}
+              >
+                {mirrorWorld ? (
+                  <span className="font-bold">Mirror World · Inverted Letters</span>
+                ) : mode === 'daily' ? (
                   <>
                     <span className="text-emerald-400 font-bold">
                       #{String(dailyChallenge.dayNumber).padStart(3, '0')}
@@ -806,10 +859,10 @@ export const RemitGame = () => {
                     <span className={isLight ? 'text-zinc-900 font-bold' : 'text-zinc-100 font-bold'}>
                       {dailyChallenge.title}
                     </span>
-                    <span className="text-zinc-400">· {dailyChallenge.subtitle}</span>
+                    <span className="opacity-75 hidden sm:inline">· {dailyChallenge.subtitle}</span>
                   </>
                 ) : (
-                  <span className={isLight ? 'text-zinc-900 font-bold' : 'text-zinc-200 font-bold'}>
+                  <span className="font-bold">
                     Free Play · {mode === 'classic' ? 'Classic Words' : 'Mental Math'}
                   </span>
                 )}

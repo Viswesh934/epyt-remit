@@ -30,9 +30,15 @@ export const Splash = () => {
 
   return (
     <div className="relative h-full w-full remit-stage-dark text-zinc-100 flex flex-col items-center justify-center p-4 overflow-hidden select-none">
+      <img
+        src="/remit-hero.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-45"
+      />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-[-30%] bottom-[-32%] h-[65%] remit-perspective-grid"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#08090d]/70 via-[#08090d]/35 to-[#08090d]/85"
       />
 
       <div className="relative z-10 w-full max-w-xs text-center space-y-3.5">
