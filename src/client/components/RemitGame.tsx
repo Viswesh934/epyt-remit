@@ -1379,7 +1379,7 @@ return (
                             ? 'bg-emerald-950 border-emerald-500 border-b-emerald-800 text-emerald-300'
                             : isLight
                               ? 'bg-zinc-100 text-zinc-800 border-zinc-300 border-b-zinc-400 hover:bg-zinc-200'
-                              : 'bg-zinc-800 text-zinc-100 border-zinc-600 border-b-zinc-950 hover:bg-zinc-700'
+                              : 'bg-zinc-800 text-zinc-100 border-zinc-600 border-b-zinc-600 hover:bg-zinc-700'
                         }`}
                       >
                         {shared ? '✓' : <ShareIcon />}
@@ -1400,7 +1400,7 @@ return (
                       className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-lg border border-b-4 active:translate-y-[2px] active:border-b-2 cursor-pointer ${
                         isLight
                           ? 'bg-zinc-100 text-zinc-700 border-zinc-300 border-b-zinc-400 hover:bg-zinc-200'
-                          : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
+                          : 'bg-zinc-800 text-zinc-300 border-zinc-600 border-b-zinc-600 hover:bg-zinc-700'
                       }`}
                     >
                       <HomeIcon />
