@@ -17,14 +17,6 @@ export type DailyModifierId =
 
 export type SurpriseVariant = 'memory_flash' | 'color_stroop' | 'pattern_codes';
 
-export type DailyThemeId =
-  | 'space'
-  | 'programming'
-  | 'mythology'
-  | 'food'
-  | 'palindromes'
-  | 'reversible';
-
 export type DailyChallenge = {
   dayNumber: number;
   dateKey: string;
@@ -33,8 +25,6 @@ export type DailyChallenge = {
   title: string;
   subtitle: string;
   icon: string;
-  theme: DailyThemeId;
-  themeLabel: string;
   seed: number;
   usesAlpha: boolean;
   usesDigits: boolean;

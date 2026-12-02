@@ -1,190 +1,8 @@
 import { getUtcDateKey, hashSeed } from './prng';
-import type { DailyChallenge, DailyModifierId, DailyThemeId, SurpriseVariant } from './types';
+import type { DailyChallenge, DailyModifierId, SurpriseVariant } from './types';
 
 const LAUNCH_EPOCH_UTC = Date.UTC(2026, 11, 1); // 2026-12-01 = REMIT #001
 const MS_PER_DAY = 86_400_000;
-
-export const SENTENCE_STREAMS: readonly (readonly string[])[] = [
-  ['THINK', 'FORWARD', 'TYPE', 'BACKWARD'],
-  ['NIGHT', 'OWLS', 'NEVER', 'SLEEP'],
-  ['STAY', 'CALM', 'KEEP', 'FOCUS'],
-  ['SMALL', 'STEPS', 'BUILD', 'HABITS'],
-  ['READ', 'EVERY', 'SIGN', 'TWICE'],
-  ['TIME', 'MOVES', 'ONLY', 'AHEAD'],
-  ['MIND', 'OVER', 'PURE', 'SPEED'],
-  ['CHASE', 'THE', 'DAILY', 'STREAK'],
-  ['STARS', 'ORBIT', 'IN', 'SPACE'],
-  ['FRESH', 'CODE', 'SHIPS', 'TODAY'],
-  ['QUIET', 'MINDS', 'THINK', 'CLEAR'],
-  ['WORDS', 'FLIP', 'MID', 'AIR'],
-  ['TYPE', 'WITH', 'STEADY', 'HANDS'],
-  ['LEARN', 'THE', 'RULE', 'FAST'],
-  ['TRUST', 'YOUR', 'OWN', 'PACE'],
-  ['BREAK', 'THE', 'HABIT', 'LOOP'],
-];
-
-export const THEMED_WORDS: Record<DailyThemeId, readonly string[]> = {
-  space: [
-    'SUN',
-    'ORB',
-    'SKY',
-    'STAR',
-    'MOON',
-    'MARS',
-    'VOID',
-    'NOVA',
-    'ORBIT',
-    'LUNAR',
-    'COMET',
-    'SOLAR',
-    'VENUS',
-    'ASTRO',
-    'SPACE',
-    'PULSE',
-    'QUASAR',
-    'NEBULA',
-    'GALAXY',
-    'METEOR',
-    'PLANET',
-    'COSMOS',
-    'ECLIPSE',
-    'HORIZON',
-  ],
-  programming: [
-    'BUG',
-    'GIT',
-    'API',
-    'DEV',
-    'CODE',
-    'NODE',
-    'LOOP',
-    'BYTE',
-    'HASH',
-    'DATA',
-    'TYPE',
-    'JSON',
-    'STACK',
-    'ARRAY',
-    'CACHE',
-    'TOKEN',
-    'QUERY',
-    'ASYNC',
-    'BUILD',
-    'LINUX',
-    'DEBUG',
-    'SCRIPT',
-    'THREAD',
-    'KERNEL',
-  ],
-  mythology: [
-    'GOD',
-    'HEX',
-    'ARC',
-    'ZEUS',
-    'ODIN',
-    'THOR',
-    'LOKI',
-    'ARES',
-    'HERA',
-    'FATE',
-    'MYTH',
-    'RUNE',
-    'TITAN',
-    'ATLAS',
-    'HADES',
-    'HERMES',
-    'ATHENA',
-    'APOLLO',
-    'ORACLE',
-    'SPHINX',
-    'DRAGON',
-    'KRAKEN',
-    'VALKYR',
-    'PHOENIX',
-  ],
-  food: [
-    'PIE',
-    'TEA',
-    'JAM',
-    'OAT',
-    'CAKE',
-    'TACO',
-    'SOUP',
-    'RICE',
-    'MINT',
-    'PEAR',
-    'PLUM',
-    'PIZZA',
-    'PASTA',
-    'BREAD',
-    'SUSHI',
-    'MANGO',
-    'CURRY',
-    'APPLE',
-    'BERRY',
-    'DONUT',
-    'COOKIE',
-    'WAFFLE',
-    'NOODLE',
-    'PRETZEL',
-  ],
-  palindromes: [
-    'EYE',
-    'DAD',
-    'MOM',
-    'POP',
-    'NUN',
-    'GIG',
-    'NOON',
-    'DEED',
-    'PEEP',
-    'TOOT',
-    'SEES',
-    'LEVEL',
-    'RADAR',
-    'CIVIC',
-    'KAYAK',
-    'MADAM',
-    'REFER',
-    'ROTOR',
-    'TENET',
-    'STATS',
-    'SOLOS',
-    'MINIM',
-    'REVIVER',
-    'RACECAR',
-  ],
-  reversible: [
-    'BAT',
-    'TAB',
-    'NET',
-    'TEN',
-    'PAN',
-    'NAP',
-    'TOP',
-    'POT',
-    'LIVE',
-    'EVIL',
-    'STOP',
-    'POTS',
-    'STAR',
-    'RATS',
-    'DRAW',
-    'WARD',
-    'FLOW',
-    'WOLF',
-    'EDIT',
-    'TIDE',
-    'TRAP',
-    'PART',
-    'TIME',
-    'EMIT',
-    'LOOP',
-    'POOL',
-    'STRESSED',
-    'DESSERTS',
-  ],
-};
 
 type ModifierSpec = {
   modifier: DailyModifierId;
@@ -206,8 +24,8 @@ const WEEKLY_ROTATION: Record<number, ModifierSpec> = {
   },
   1: {
     modifier: 'sentence_flip',
-    title: 'Sentence Flip',
-    subtitle: 'Full sentences falling word by word',
+    title: 'Word Chain',
+    subtitle: 'Continuous 4-word bursts from the daily seed',
     icon: '¶',
     usesAlpha: true,
     usesDigits: false,
@@ -231,7 +49,7 @@ const WEEKLY_ROTATION: Record<number, ModifierSpec> = {
   4: {
     modifier: 'missing_pieces',
     title: 'Missing Pieces',
-    subtitle: 'Type the full word for masked clues',
+    subtitle: 'Type full word for masked clues',
     icon: 'A_E',
     usesAlpha: true,
     usesDigits: false,
@@ -264,7 +82,7 @@ export const WEEKLY_SCHEDULE: readonly {
   title: string;
   subtitle: string;
 }[] = [
-  { weekday: 1, short: 'M', label: 'MON', icon: '¶', title: 'Sentence Flip', subtitle: 'Continuous sentence stream' },
+  { weekday: 1, short: 'M', label: 'MON', icon: '¶', title: 'Word Chain', subtitle: 'Continuous word bursts' },
   { weekday: 2, short: 'T', label: 'TUE', icon: '?', title: 'Surprise Day', subtitle: 'Memory, Stroop, or Codes' },
   { weekday: 3, short: 'W', label: 'WED', icon: '⇄', title: 'Identity Crisis', subtitle: 'Blocks flip direction mid-fall' },
   { weekday: 4, short: 'T', label: 'THU', icon: 'A_E', title: 'Missing Pieces', subtitle: 'Type full word for masked clues' },
@@ -303,14 +121,6 @@ const SURPRISE_VARIANTS: readonly {
   },
 ];
 
-const ROTATING_THEMES: readonly { id: DailyThemeId; label: string }[] = [
-  { id: 'space', label: 'Space' },
-  { id: 'programming', label: 'Programming' },
-  { id: 'mythology', label: 'Mythology' },
-  { id: 'food', label: 'Food' },
-  { id: 'palindromes', label: 'Palindromes' },
-];
-
 export const getDailyChallenge = (date: Date = new Date()): DailyChallenge => {
   const dateKey = getUtcDateKey(date);
   const utcDayStart = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
@@ -323,13 +133,6 @@ export const getDailyChallenge = (date: Date = new Date()): DailyChallenge => {
       ? SURPRISE_VARIANTS[Math.floor((dayNumber - 1) / 7) % SURPRISE_VARIANTS.length]
       : undefined;
 
-  const themeEntry =
-    spec.modifier === 'false_friends'
-      ? { id: 'reversible' as const, label: 'Reversible Pairs' }
-      : spec.modifier === 'surprise'
-        ? { id: 'space' as const, label: 'Mystery' }
-        : ROTATING_THEMES[(dayNumber - 1) % ROTATING_THEMES.length]!;
-
   return {
     dayNumber,
     dateKey,
@@ -338,8 +141,6 @@ export const getDailyChallenge = (date: Date = new Date()): DailyChallenge => {
     title: surprise ? surprise.title : spec.title,
     subtitle: surprise ? surprise.subtitle : spec.subtitle,
     icon: spec.icon,
-    theme: themeEntry.id,
-    themeLabel: themeEntry.label,
     seed: hashSeed(`daily:${dateKey}:${spec.modifier}`),
     usesAlpha: surprise ? surprise.usesAlpha : spec.usesAlpha,
     usesDigits: surprise ? surprise.usesDigits : spec.usesDigits,

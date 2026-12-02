@@ -1,6 +1,6 @@
-import { SENTENCE_STREAMS, THEMED_WORDS } from './daily';
+import { generate } from 'random-words';
 import type { DailyChallenge, Direction, GameMode } from './types';
-import { getWordsInLengthRange } from './words';
+import { getWordsInLengthRange, REVERSIBLE_WORDS } from './words';
 
 export type GeneratedPrompt = {
   content: string;
@@ -27,25 +27,6 @@ const pickClassicWord = (rng: () => number, score: number): string => {
   const [minLen, maxLen] = getWordLengthRange(score);
   const candidates = getWordsInLengthRange(minLen, maxLen);
   return candidates[Math.floor(rng() * candidates.length)] ?? 'REMIT';
-};
-
-const pickThemedWord = (
-  rng: () => number,
-  score: number,
-  challenge: DailyChallenge
-): string => {
-  const themed = THEMED_WORDS[challenge.theme];
-  const [minLen, maxLen] = getWordLengthRange(score);
-  const matchingThemed = themed.filter((w) => w.length >= minLen && w.length <= maxLen);
-
-  // Mix themed words (70%) with progressive random-words (30%) once past score 4
-  if (matchingThemed.length > 0 && (score < 4 || rng() < 0.72)) {
-    return matchingThemed[Math.floor(rng() * matchingThemed.length)] ?? 'REMIT';
-  }
-  if (themed.length > 0 && rng() < 0.5) {
-    return themed[Math.floor(rng() * themed.length)] ?? 'REMIT';
-  }
-  return pickClassicWord(rng, score);
 };
 
 const maskInnerLetter = (word: string, rng: () => number): string => {
@@ -180,13 +161,14 @@ const generateSentencePrompt = (
   blockIndex: number,
   dayNumber: number
 ): GeneratedPrompt => {
-  const streamOffset = dayNumber % SENTENCE_STREAMS.length;
-  const flatWords: string[] = [];
-  for (let i = 0; i < SENTENCE_STREAMS.length; i++) {
-    const s = SENTENCE_STREAMS[(streamOffset + i) % SENTENCE_STREAMS.length] ?? [];
-    flatWords.push(...s);
-  }
-  const word = flatWords[blockIndex % flatWords.length] ?? 'REMIT';
+  const raw = generate({
+    exactly: 64,
+    minLength: 3,
+    maxLength: 6,
+    seed: `remit-chain-${dayNumber}`,
+  });
+  const list = Array.isArray(raw) ? raw : [raw];
+  const word = (list[blockIndex % list.length] ?? 'REMIT').toUpperCase();
   const direction: Direction = rng() < 0.5 ? 'forward' : 'reverse';
   const answer = direction === 'forward' ? word : reverseString(word);
   return {
@@ -228,35 +210,32 @@ export const generatePrompt = (
       }
       return generateCodePrompt(rng, score, 0.42);
     case 'identity_crisis': {
-      const word = pickThemedWord(rng, score, challenge);
+      const word = pickClassicWord(rng, score);
       const flipAtRatio = rng() < 0.7 ? 0.34 + rng() * 0.1 : undefined;
       return generateWordPrompt(word, rng, { flipAtRatio });
     }
     case 'missing_pieces': {
-      const themed = THEMED_WORDS[challenge.theme].filter((w) => w.length >= 5);
-      const word =
-        themed.length > 0 && (score < 4 || rng() < 0.75)
-          ? (themed[Math.floor(rng() * themed.length)] ?? 'ORBIT')
-          : pickClassicWord(rng, Math.max(score, 12));
+      const word = pickClassicWord(rng, Math.max(score, 12));
       return generateWordPrompt(word, rng, { mask: true });
     }
     case 'double_trouble':
       return rng() < 0.5
         ? generateMathPrompt(rng, score)
-        : generateWordPrompt(pickThemedWord(rng, score, challenge), rng);
+        : generateWordPrompt(pickClassicWord(rng, score), rng);
     case 'false_friends': {
-      const pairs = THEMED_WORDS.reversible;
-      const word = pairs[Math.floor(rng() * pairs.length)] ?? 'LIVE';
+      const word =
+        REVERSIBLE_WORDS[Math.floor(rng() * REVERSIBLE_WORDS.length)] ??
+        pickClassicWord(rng, score);
       return generateWordPrompt(word, rng);
     }
     case 'overload': {
       const roll = rng();
       if (roll < 0.35) return generateMathPrompt(rng, score);
-      const word = pickThemedWord(rng, score, challenge);
+      const word = pickClassicWord(rng, score);
       const flipAtRatio = roll > 0.72 ? 0.35 + rng() * 0.1 : undefined;
       return generateWordPrompt(word, rng, { flipAtRatio });
     }
     default:
-      return generateWordPrompt(pickThemedWord(rng, score, challenge), rng);
+      return generateWordPrompt(pickClassicWord(rng, score), rng);
   }
 };
