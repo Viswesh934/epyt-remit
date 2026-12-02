@@ -50,9 +50,9 @@ export const Splash = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-85"
       />
-      <div className="relative z-10 w-full max-w-[340px] flex flex-col items-center text-center space-y-3.5">
-        {/* Title Keycaps + Daily Badge */}
-        <div className="space-y-1.5">
+      <div className="relative z-10 w-full max-w-[340px] flex flex-col items-center text-center space-y-4">
+        {/* Title Keycaps + Hook */}
+        <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5">
             {TITLE_TILES.map((tile, idx) => (
               <span
@@ -78,18 +78,32 @@ export const Splash = () => {
               Think forward. Type backward.
             </span>
           </div>
-
-          <p className="font-mono text-[11px] font-semibold text-[#4A5058]">
-            <span className="text-[#0E9F6E] font-bold">{daily.title}:</span> {daily.subtitle}
-          </p>
         </div>
 
-        {/* Middle Action Row: Compact ▶ TYPE ▌ Keycap + Flame Streak */}
+        {/* Mini Gameplay Hero */}
+        <div className="w-full rounded-xl bg-[#0A0E11] border-2 border-[#C9C3B6] px-4 py-3.5 relative overflow-hidden">
+          <div className="flex flex-col gap-2.5 font-mono text-xs font-black tracking-wider">
+            <div className="self-start -rotate-2 px-3 py-1 rounded-sm border-2 border-b-4 bg-[#0B3B2E] border-[#0E9F6E] border-b-[#076B4A] text-[#A7F3D0] inline-flex items-center gap-1.5">
+              <span>TIMER</span>
+              <span className="px-1 rounded-xs bg-[#0E9F6E] text-[#052E21] text-[10px]">→</span>
+            </div>
+
+            <div className="self-end rotate-2 px-3 py-1 rounded-sm border-2 border-b-4 border-dashed bg-[#3B0F1B] border-[#FF5C7A] border-b-[#9E1C36] text-[#FECDD3] inline-flex items-center gap-1.5">
+              <span className="px-1 rounded-xs bg-[#E23A55] text-white text-[10px]">←</span>
+              <span>
+                <span className="opacity-55">BU</span>
+                <span className="text-white underline">G</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Action Row: ▶ TYPE ▌ + Flame Badge */}
         <div className="flex items-center justify-center gap-3">
           <button
             type="button"
             onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
-            className="px-7 py-2.5 rounded-xl bg-[#0d8a5c] text-white border border-[#14b87c] border-t-[#34d399] border-b-[5px] border-b-[#07593b] font-mono text-base font-black uppercase tracking-[0.18em] hover:bg-[#0f9d69] active:translate-y-[3px] active:border-b-[2px] transition-all cursor-pointer shadow-md inline-flex items-center gap-2"
+            className="px-8 py-2.5 rounded-xl bg-[#0d8a5c] text-white border border-[#14b87c] border-t-[#34d399] border-b-[5px] border-b-[#07593b] font-mono text-base font-black uppercase tracking-[0.18em] hover:bg-[#0f9d69] active:translate-y-[3px] active:border-b-[2px] transition-all cursor-pointer shadow-md inline-flex items-center gap-2"
           >
             <span aria-hidden="true" className="text-sm">
               ▶
@@ -119,24 +133,6 @@ export const Splash = () => {
               </span>
             </div>
           )}
-        </div>
-
-        {/* Mini Gameplay Hero Under Button */}
-        <div className="w-full rounded-xl bg-[#0A0E11] border-2 border-[#C9C3B6] px-4 py-3 relative overflow-hidden">
-          <div className="flex flex-col gap-2 font-mono text-xs font-black tracking-wider">
-            <div className="self-start -rotate-2 px-3 py-1 rounded-sm border-2 border-b-4 bg-[#0B3B2E] border-[#0E9F6E] border-b-[#076B4A] text-[#A7F3D0] inline-flex items-center gap-1.5">
-              <span>TIMER</span>
-              <span className="px-1 rounded-xs bg-[#0E9F6E] text-[#052E21] text-[10px]">→</span>
-            </div>
-
-            <div className="self-end rotate-2 px-3 py-1 rounded-sm border-2 border-b-4 border-dashed bg-[#3B0F1B] border-[#FF5C7A] border-b-[#9E1C36] text-[#FECDD3] inline-flex items-center gap-1.5">
-              <span className="px-1 rounded-xs bg-[#E23A55] text-white text-[10px]">←</span>
-              <span>
-                <span className="opacity-55">BU</span>
-                <span className="text-white underline">G</span>
-              </span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
