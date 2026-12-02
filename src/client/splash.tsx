@@ -1,6 +1,6 @@
 import './index.css';
 
-import { context, requestExpandedMode } from '@devvit/web/client';
+import { requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InitResponse } from '../shared/api';
@@ -109,18 +109,27 @@ export const Splash = () => {
           ▶ Play Today’s Run
         </button>
 
-        {/* Clean Single-Line Streak */}
-        <div className="flex items-center justify-center gap-2 font-mono text-[11px]">
-          {initData && initData.streak.currentStreak > 0 ? (
-            <span className="px-2.5 py-0.5 rounded-full bg-[#FFF4E5] border border-[#F59E0B]/60 text-[#B45309] text-[10px] font-bold">
-              🔥 {initData.streak.currentStreak}d Streak
-            </span>
-          ) : (
-            <span className="text-[11px] font-semibold text-[#4A5058]">
-              {context.username ? `u/${context.username} · 60s Daily Arcade` : '60s Daily Arcade'}
-            </span>
-          )}
-        </div>
+        {/* Minimal Flame Streak Badge */}
+        {initData && initData.streak.currentStreak > 0 && (
+          <div
+            className="inline-flex items-center justify-center"
+            title={`${initData.streak.currentStreak} day streak`}
+          >
+            <div className="relative w-8 h-9 flex items-center justify-center">
+              <svg viewBox="0 0 24 28" className="w-8 h-9 drop-shadow-xs" aria-hidden="true">
+                <path
+                  d="M12 1.5C12 1.5 18.5 7.2 18.5 14.5C18.5 18.9 15.6 22.5 12 22.5C8.4 22.5 5.5 18.9 5.5 14.5C5.5 11.4 7.1 8.5 8.5 6.8C8.7 9.1 10.1 10.3 10.1 10.3C10.1 10.3 9.7 5.8 12 1.5Z"
+                  fill="#F59E0B"
+                  stroke="#B45309"
+                  strokeWidth="1.4"
+                />
+              </svg>
+              <span className="absolute pt-2 font-mono text-[11px] font-black text-[#12161A]">
+                {initData.streak.currentStreak}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
