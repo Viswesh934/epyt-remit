@@ -284,6 +284,31 @@ export const RemitGame = () => {
       const baseSpeed = currentMode === 'math' ? 25 : 28;
       const speed = baseSpeed + pace * 28 + rng() * 4;
 
+      const trajRoll = rng();
+      let xPercent = lanes[laneIndex] ?? 50;
+      let vxPercent = 0;
+      let startY = 12;
+      let vy = speed;
+
+      if (trajRoll >= 0.42 && trajRoll < 0.62) {
+        // Upper-left diagonal
+        xPercent = 18;
+        vxPercent = 4.5 + rng() * 2.5;
+        vy = speed * 0.9;
+      } else if (trajRoll >= 0.62 && trajRoll < 0.82) {
+        // Upper-right diagonal
+        xPercent = 82;
+        vxPercent = -(4.5 + rng() * 2.5);
+        vy = speed * 0.9;
+      } else if (trajRoll >= 0.82) {
+        // Upper side sweep (left or right)
+        const fromLeft = rng() < 0.5;
+        xPercent = fromLeft ? 14 : 86;
+        vxPercent = fromLeft ? 6.5 + rng() * 3 : -(6.5 + rng() * 3);
+        startY = 42 + rng() * 68;
+        vy = speed * 0.55;
+      }
+
       nextIndexRef.current += 1;
 
       const newBlock: Block = {
@@ -293,9 +318,10 @@ export const RemitGame = () => {
         rawAnswer: prompt.rawAnswer,
         answer: prompt.answer,
         direction: prompt.direction,
-        xPercent: lanes[laneIndex] ?? 50,
-        y: 12,
-        speed,
+        xPercent,
+        vxPercent,
+        y: startY,
+        speed: vy,
         clearing: false,
         flipAtRatio: prompt.flipAtRatio,
         flipped: false,
@@ -460,7 +486,8 @@ export const RemitGame = () => {
         }
 
         const nextY = block.y + block.speed * dtSec;
-        if (nextY > arenaHeight - 16) {
+        const nextX = block.xPercent + block.vxPercent * dtSec;
+        if (nextY > arenaHeight - 16 || nextX < 6 || nextX > 94) {
           missedDelta += 1;
           continue;
         }
@@ -479,6 +506,7 @@ export const RemitGame = () => {
             nextDir === 'forward' ? block.rawAnswer : reverseString(block.rawAnswer);
           updated.push({
             ...block,
+            xPercent: nextX,
             y: nextY,
             direction: nextDir,
             answer: nextAnswer,
@@ -494,6 +522,7 @@ export const RemitGame = () => {
         ) {
           updated.push({
             ...block,
+            xPercent: nextX,
             y: nextY,
             content: '•'.repeat(block.rawAnswer.length),
             masked: true,
@@ -501,7 +530,7 @@ export const RemitGame = () => {
           continue;
         }
 
-        updated.push({ ...block, y: nextY });
+        updated.push({ ...block, xPercent: nextX, y: nextY });
       }
 
       blocksRef.current = updated;
@@ -1002,17 +1031,17 @@ return (
                 }`}
               />
 
-              {/* Plasma Laser Beam & Shockwave FX */}
+              {/* Angled Plasma Laser Beams & Shockwave FX */}
               {laserActive && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-[55%] z-20 flex justify-center gap-24"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[58%] z-20 flex justify-center gap-24"
                 >
-                  <div className="relative flex flex-col items-center h-full">
+                  <div className="relative flex flex-col items-center h-full -rotate-12 origin-top">
                     <div className="w-1.5 h-full bg-gradient-to-b from-white via-emerald-400 to-transparent shadow-[0_0_16px_rgba(16,185,129,0.95)] animate-laser-beam" />
                     <div className="absolute top-[42%] w-10 h-10 rounded-full border-2 border-emerald-300 shadow-[0_0_18px_rgba(52,211,153,0.9)] animate-laser-burst" />
                   </div>
-                  <div className="relative flex flex-col items-center h-full">
+                  <div className="relative flex flex-col items-center h-full rotate-12 origin-top">
                     <div className="w-1.5 h-full bg-gradient-to-b from-white via-rose-400 to-transparent shadow-[0_0_16px_rgba(244,63,94,0.95)] animate-laser-beam" />
                     <div className="absolute top-[42%] w-10 h-10 rounded-full border-2 border-rose-300 shadow-[0_0_18px_rgba(251,113,133,0.9)] animate-laser-burst" />
                   </div>

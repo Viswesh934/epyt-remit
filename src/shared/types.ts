@@ -39,6 +39,7 @@ export type Block = {
   answer: string;
   direction: Direction;
   xPercent: number;
+  vxPercent: number;
   y: number;
   speed: number;
   clearing: boolean;
