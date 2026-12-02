@@ -121,8 +121,10 @@ const MirrorIcon = () => (
 );
 
 const LaserIcon = () => (
-  <svg viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
-    <path d="M11.983 1.907a.75.75 0 0 0-1.292-.657l-8.5 9.5A.75.75 0 0 0 2.75 12h6.572l-1.305 6.093a.75.75 0 0 0 1.292.657l8.5-9.5A.75.75 0 0 0 17.25 8h-6.572l1.305-6.093Z" />
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-4 h-4" aria-hidden="true">
+    <circle cx="10" cy="10" r="6.5" strokeOpacity="0.85" />
+    <circle cx="10" cy="10" r="2" fill="currentColor" stroke="none" />
+    <path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3" strokeLinecap="round" />
   </svg>
 );
 
@@ -670,10 +672,10 @@ export const RemitGame = () => {
 
   const fireTitleLaser = () => {
     if (status !== 'ready') return;
-    soundEngine.playSolve('reverse');
+    soundEngine.playLaser();
     setLaserActive(true);
     setTitleBlocksZapped(true);
-    window.setTimeout(() => setLaserActive(false), 240);
+    window.setTimeout(() => setLaserActive(false), 320);
     window.setTimeout(() => setTitleBlocksZapped(false), 1400);
   };
 
@@ -1000,14 +1002,20 @@ return (
                 }`}
               />
 
-              {/* Laser Beam FX */}
+              {/* Plasma Laser Beam & Shockwave FX */}
               {laserActive && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-[52%] z-20 flex justify-center gap-24"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[55%] z-20 flex justify-center gap-24"
                 >
-                  <div className="w-1 h-full bg-gradient-to-b from-rose-400 via-rose-500 to-transparent animate-laser-beam" />
-                  <div className="w-1 h-full bg-gradient-to-b from-emerald-400 via-emerald-500 to-transparent animate-laser-beam" />
+                  <div className="relative flex flex-col items-center h-full">
+                    <div className="w-1.5 h-full bg-gradient-to-b from-white via-emerald-400 to-transparent shadow-[0_0_16px_rgba(16,185,129,0.95)] animate-laser-beam" />
+                    <div className="absolute top-[42%] w-10 h-10 rounded-full border-2 border-emerald-300 shadow-[0_0_18px_rgba(52,211,153,0.9)] animate-laser-burst" />
+                  </div>
+                  <div className="relative flex flex-col items-center h-full">
+                    <div className="w-1.5 h-full bg-gradient-to-b from-white via-rose-400 to-transparent shadow-[0_0_16px_rgba(244,63,94,0.95)] animate-laser-beam" />
+                    <div className="absolute top-[42%] w-10 h-10 rounded-full border-2 border-rose-300 shadow-[0_0_18px_rgba(251,113,133,0.9)] animate-laser-burst" />
+                  </div>
                 </div>
               )}
 

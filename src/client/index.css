@@ -110,17 +110,36 @@ body,
 
 @keyframes laser-beam {
   0% {
-    opacity: 0.95;
-    transform: scaleX(1.8);
+    opacity: 1;
+    transform: scaleX(2.4);
+  }
+  40% {
+    opacity: 1;
+    transform: scaleX(1.2);
   }
   100% {
     opacity: 0;
-    transform: scaleX(0.3);
+    transform: scaleX(0.15);
   }
 }
 
 .animate-laser-beam {
-  animation: laser-beam 240ms ease-out forwards;
+  animation: laser-beam 280ms ease-out forwards;
+}
+
+@keyframes laser-burst {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+.animate-laser-burst {
+  animation: laser-burst 320ms ease-out forwards;
 }
 
 @keyframes block-dissolve {
