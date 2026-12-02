@@ -63,6 +63,7 @@ export type LeaderboardResponse = {
   entries: LeaderboardEntry[];
   totalPlayers: number;
   currentUser: LeaderboardEntry | null;
+  yesterdayWinner: LeaderboardEntry | null;
 };
 
 export type ShareScoreRequest = {

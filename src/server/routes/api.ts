@@ -336,13 +336,20 @@ api.get('/leaderboard', async (c) => {
   const scope: LeaderboardScope =
     rawScope === 'classic' || rawScope === 'math' ? rawScope : 'daily';
   const dateKey = getUtcDateKey();
+  const yesterdayKey = getYesterdayKey();
   const key = getLeaderboardKey(postId, scope, dateKey);
   const username = (await reddit.getCurrentUsername()) ?? 'anonymous';
 
-  const [rawTop, totalPlayers, userInfo] = await Promise.all([
+  const [rawTop, totalPlayers, userInfo, rawYesterdayTop] = await Promise.all([
     redis.zRange(key, 0, 9, { reverse: true, by: 'rank' }),
     redis.zCard(key),
     getRankAndScore(key, username),
+    scope === 'daily'
+      ? redis.zRange(getLeaderboardKey(postId, 'daily', yesterdayKey), 0, 0, {
+          reverse: true,
+          by: 'rank',
+        })
+      : Promise.resolve([]),
   ]);
 
   const entries: LeaderboardEntry[] = rawTop.map((item, idx) => ({
@@ -356,12 +363,18 @@ api.get('/leaderboard', async (c) => {
       ? { username, score: userInfo.score, rank: userInfo.rank }
       : null;
 
+  const yFirst = rawYesterdayTop[0];
+  const yesterdayWinner: LeaderboardEntry | null = yFirst
+    ? { username: yFirst.member, score: yFirst.score, rank: 1 }
+    : null;
+
   return c.json<LeaderboardResponse>({
     scope,
     dateKey,
     entries,
     totalPlayers,
     currentUser,
+    yesterdayWinner,
   });
 });
 

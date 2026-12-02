@@ -52,6 +52,19 @@ const formatTime = (ms: number): string => {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 };
 
+const getNextDailyCountdown = (now: Date = new Date()): string => {
+  const nextMidnight = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() + 1
+  );
+  const diffSec = Math.max(0, Math.floor((nextMidnight - now.getTime()) / 1000));
+  const h = Math.floor(diffSec / 3600);
+  const m = Math.floor((diffSec % 3600) / 60);
+  const s = diffSec % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};
+
 const CloseIcon = () => (
   <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
     <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
@@ -167,6 +180,9 @@ export const RemitGame = () => {
   });
   const [sharing, setSharing] = useState(false);
   const [shared, setShared] = useState(false);
+  const [isNewBest, setIsNewBest] = useState(false);
+  const [previousBest, setPreviousBest] = useState(0);
+  const [countdown, setCountdown] = useState(() => getNextDailyCountdown());
   const [overlay, setOverlay] = useState<'none' | 'help' | 'settings' | 'leaderboard'>('none');
 
   const arenaRef = useRef<HTMLDivElement | null>(null);
@@ -189,9 +205,20 @@ export const RemitGame = () => {
     missed: 0,
   });
 
+  const tomorrowChallenge = useMemo(() => {
+    const t = new Date();
+    t.setUTCDate(t.getUTCDate() + 1);
+    return getDailyChallenge(t);
+  }, []);
+
   useEffect(() => {
-    bufferRef.current = buffer;
-  }, [buffer]);
+    if (status !== 'gameover') return;
+    setCountdown(getNextDailyCountdown());
+    const id = window.setInterval(() => {
+      setCountdown(getNextDailyCountdown());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [status]);
 
   useEffect(() => {
     const loadInit = async () => {
@@ -265,6 +292,10 @@ export const RemitGame = () => {
     [dailyChallenge]
   );
 
+  useEffect(() => {
+    bufferRef.current = buffer;
+  }, [buffer]);
+
   const startRound = useCallback(
     (targetMode: GameMode = mode) => {
       const seed =
@@ -282,6 +313,8 @@ export const RemitGame = () => {
       clearedIndicesRef.current = [];
       runIdRef.current = null;
       setShared(false);
+      setIsNewBest(false);
+      setPreviousBest(bestScore[targetMode]);
 
       const initialStats: RunStats = {
         score: 0,
@@ -345,6 +378,9 @@ export const RemitGame = () => {
 
       if (remaining <= 0) {
         soundEngine.playGameOver();
+        blocksRef.current = [];
+        setBlocks([]);
+        setIsNewBest(scoreRef.current > previousBest && scoreRef.current > 0);
         setStatus('gameover');
         const activeRunId = runIdRef.current;
         runIdRef.current = null;
@@ -1035,19 +1071,25 @@ export const RemitGame = () => {
           {status === 'gameover' && overlay === 'none' && (
             <div
               className={`absolute inset-0 flex items-center justify-center p-3 ${
-                isLight ? 'bg-zinc-200/90' : 'bg-[#09090b]/92'
+                isLight ? 'bg-zinc-200/95' : 'bg-[#09090b]/96'
               }`}
             >
               <div
-                className={`w-full max-w-xs max-h-full overflow-y-auto border-2 p-4 text-center space-y-3 ${
-                  isLight ? 'border-zinc-300 bg-white' : 'border-zinc-700 bg-[#121216]'
+                className={`w-full max-w-xs max-h-full overflow-y-auto rounded-xl border-2 border-b-[6px] p-4 text-center space-y-2.5 ${
+                  isLight
+                    ? 'border-zinc-300 border-b-zinc-400 bg-white'
+                    : 'border-zinc-700 border-b-zinc-900 bg-[#121216]'
                 }`}
               >
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+                  <p
+                    className={`font-mono text-xs font-bold uppercase ${
+                      isLight ? 'text-zinc-700' : 'text-zinc-200'
+                    }`}
+                  >
                     {mode === 'daily'
-                      ? `REMIT #${String(dailyChallenge.dayNumber).padStart(3, '0')} · ${dailyChallenge.title}`
-                      : 'Run Complete'}
+                      ? `RƎMIT #${String(dailyChallenge.dayNumber).padStart(3, '0')} · ${dailyChallenge.title}`
+                      : `Free Play · ${mode}`}
                   </p>
                   <div
                     className={`font-mono text-4xl font-black mt-0.5 tabular-nums ${
@@ -1056,134 +1098,199 @@ export const RemitGame = () => {
                   >
                     {stats.score}
                   </div>
-                  <p className="font-mono text-[10px] text-zinc-500 mt-0.5 uppercase">
-                    Best ({mode}): {bestScore[mode]}
+                  <p
+                    className={`font-mono text-[11px] font-semibold mt-0.5 ${
+                      isNewBest
+                        ? isLight
+                          ? 'text-emerald-600'
+                          : 'text-emerald-400'
+                        : isLight
+                          ? 'text-zinc-600'
+                          : 'text-zinc-400'
+                    }`}
+                  >
+                    {isNewBest
+                      ? '★ New Personal Best!'
+                      : bestScore[mode] > stats.score
+                        ? `${bestScore[mode] - stats.score} short of your best (${bestScore[mode]})`
+                        : bestScore[mode] > 0
+                          ? `Tied your best (${bestScore[mode]})`
+                          : 'First run recorded'}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5 text-xs font-mono">
+                <div className="grid grid-cols-3 gap-1.5 font-mono">
                   <div
-                    className={`p-1.5 border font-bold ${
-                      isLight
-                        ? 'bg-zinc-50 border-zinc-200 text-emerald-600'
-                        : 'bg-zinc-900 border-zinc-800 text-emerald-400'
+                    className={`p-1.5 rounded-sm border ${
+                      isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800'
                     }`}
                   >
-                    → {stats.forwardCleared}
+                    <div className={`text-xs font-bold ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>
+                      → {stats.forwardCleared}
+                    </div>
+                    <div className="text-[9px] text-zinc-400 uppercase mt-0.5">Forward</div>
                   </div>
                   <div
-                    className={`p-1.5 border font-bold ${
-                      isLight
-                        ? 'bg-zinc-50 border-zinc-200 text-rose-600'
-                        : 'bg-zinc-900 border-zinc-800 text-rose-400'
+                    className={`p-1.5 rounded-sm border ${
+                      isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800'
                     }`}
                   >
-                    ← {stats.reverseCleared}
+                    <div className={`text-xs font-bold ${isLight ? 'text-rose-600' : 'text-rose-400'}`}>
+                      ← {stats.reverseCleared}
+                    </div>
+                    <div className="text-[9px] text-zinc-400 uppercase mt-0.5">Backward</div>
                   </div>
                   <div
-                    className={`p-1.5 border font-bold ${
-                      isLight
-                        ? 'bg-zinc-50 border-zinc-200 text-zinc-800'
-                        : 'bg-zinc-900 border-zinc-800 text-zinc-200'
+                    className={`p-1.5 rounded-sm border ${
+                      isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800'
                     }`}
                   >
-                    {accuracyPct}%
+                    <div className={`text-xs font-bold ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>
+                      {accuracyPct}%
+                    </div>
+                    <div className="text-[9px] text-zinc-400 uppercase mt-0.5">Accuracy</div>
                   </div>
                 </div>
 
                 {mode === 'daily' && isTodayDaily && (
                   <div
-                    className={`p-2 border space-y-1.5 ${
+                    className={`p-2 rounded-sm border space-y-1.5 ${
                       isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900/80 border-zinc-800'
                     }`}
                   >
                     <div className="flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-zinc-500">
+                      <span className={isLight ? 'text-zinc-600' : 'text-zinc-400'}>
                         RANK{' '}
                         <strong className={isLight ? 'text-emerald-600' : 'text-emerald-400'}>
                           {dailyRank ? `#${dailyRank}` : '—'}
                         </strong>
                       </span>
-                      <span className="text-zinc-500">
+                      <span className={isLight ? 'text-zinc-600' : 'text-zinc-400'}>
                         STREAK{' '}
                         <strong className={isLight ? 'text-amber-600' : 'text-amber-400'}>
-                          {streak.currentStreak}d
+                          🔥 {streak.currentStreak}d
                         </strong>
                       </span>
                     </div>
                     <div className="flex items-center justify-between px-1">
-                      {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, idx) => (
-                        <div key={idx} className="flex flex-col items-center gap-0.5">
-                          <span className="text-[9px] font-mono text-zinc-500">{d}</span>
-                          <span
-                            className={`w-2 h-2 rounded-full border ${
-                              streak.weekDays[idx]
-                                ? 'bg-emerald-500 border-emerald-400'
-                                : isLight
-                                  ? 'bg-zinc-200 border-zinc-300'
-                                  : 'bg-zinc-800 border-zinc-700'
-                            }`}
-                          />
-                        </div>
-                      ))}
+                      {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, idx) => {
+                        const todayIdx = (new Date().getUTCDay() + 6) % 7;
+                        const isTodayDot = idx === todayIdx;
+                        return (
+                          <div key={idx} className="flex flex-col items-center gap-0.5">
+                            <span
+                              className={`text-[9px] font-mono ${
+                                isTodayDot
+                                  ? isLight
+                                    ? 'text-zinc-900 font-bold'
+                                    : 'text-zinc-200 font-bold'
+                                  : 'text-zinc-400'
+                              }`}
+                            >
+                              {d}
+                            </span>
+                            <span
+                              className={`w-2.5 h-2.5 rounded-full border ${
+                                streak.weekDays[idx]
+                                  ? 'bg-emerald-500 border-emerald-300'
+                                  : isLight
+                                    ? 'bg-zinc-200 border-zinc-400'
+                                    : 'bg-zinc-800 border-zinc-500'
+                              } ${isTodayDot ? 'ring-2 ring-emerald-400/70' : ''}`}
+                            />
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => startRound(mode)}
-                    className="w-full py-2.5 bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
-                  >
-                    Play Again
-                  </button>
+                {mode === 'daily' && isRankedDaily ? (
+                  <div className="space-y-2">
+                    <p className="font-mono text-[10px] text-zinc-400">
+                      Posts: “RƎMIT #{String(dailyChallenge.dayNumber).padStart(3, '0')} · {stats.score} pts · {accuracyPct}%”
+                    </p>
+                    <button
+                      type="button"
+                      disabled={sharing || shared}
+                      onClick={() => {
+                        setSharing(true);
+                        void fetch('/api/share', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            score: stats.score,
+                            forwardCleared: stats.forwardCleared,
+                            reverseCleared: stats.reverseCleared,
+                            accuracyPct,
+                            dayNumber: dailyChallenge.dayNumber,
+                            title: dailyChallenge.title,
+                            dailyRank,
+                            streak: streak.currentStreak,
+                          }),
+                        })
+                          .then(async (res) => {
+                            const data: ShareScoreResponse = await res.json();
+                            if (data.ok) {
+                              setShared(true);
+                              showToast('Score posted to comments!');
+                            } else {
+                              showToast(data.message ?? 'Could not post comment');
+                            }
+                          })
+                          .catch(() => {
+                            showToast('Could not post comment');
+                          })
+                          .finally(() => setSharing(false));
+                      }}
+                      className="w-full py-2.5 rounded-lg bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-xs font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer disabled:opacity-60"
+                    >
+                      {shared ? 'Shared to Comments ✓' : sharing ? 'Sharing...' : 'Share to Comments'}
+                    </button>
 
-                  <div className={`grid gap-2 ${mode === 'daily' && isRankedDaily ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                    {mode === 'daily' && isRankedDaily && (
+                    <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        disabled={sharing || shared}
-                        onClick={() => {
-                          setSharing(true);
-                          void fetch('/api/share', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                              score: stats.score,
-                              forwardCleared: stats.forwardCleared,
-                              reverseCleared: stats.reverseCleared,
-                              accuracyPct,
-                              dayNumber: dailyChallenge.dayNumber,
-                              title: dailyChallenge.title,
-                              dailyRank,
-                              streak: streak.currentStreak,
-                            }),
-                          })
-                            .then(async (res) => {
-                              const data: ShareScoreResponse = await res.json();
-                              if (data.ok) {
-                                setShared(true);
-                                showToast('Score posted to comments!');
-                              } else {
-                                showToast(data.message ?? 'Could not post comment');
-                              }
-                            })
-                            .catch(() => {
-                              showToast('Could not post comment');
-                            })
-                            .finally(() => setSharing(false));
-                        }}
-                        className={`py-2 rounded border border-b-[3px] font-mono text-[11px] font-bold uppercase active:translate-y-[1px] cursor-pointer disabled:opacity-50 ${
+                        onClick={() => startRound(mode)}
+                        className={`py-2 rounded-lg border border-b-[3px] font-mono text-[11px] font-bold uppercase active:translate-y-[1px] cursor-pointer ${
                           isLight
-                            ? 'bg-zinc-900 text-white border-zinc-800 border-b-zinc-950 hover:bg-zinc-800'
-                            : 'bg-zinc-100 text-zinc-950 border-zinc-300 border-b-zinc-500 hover:bg-white'
+                            ? 'bg-zinc-100 text-zinc-900 border-zinc-300 border-b-zinc-400 hover:bg-zinc-200'
+                            : 'bg-zinc-800 text-zinc-100 border-zinc-600 border-b-zinc-950 hover:bg-zinc-700'
                         }`}
                       >
-                        {shared ? 'Shared ✓' : sharing ? 'Sharing...' : 'Share'}
+                        Play Again
                       </button>
-                    )}
-
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatus('ready');
+                          setBuffer('');
+                          setBlocks([]);
+                          blocksRef.current = [];
+                          setTimeLeftMs(roundDurationMs);
+                        }}
+                        className={`py-2 rounded-lg border border-b-[3px] font-mono text-[11px] font-bold uppercase active:translate-y-[1px] cursor-pointer ${
+                          isLight
+                            ? 'bg-zinc-100 text-zinc-700 border-zinc-300 border-b-zinc-400 hover:bg-zinc-200'
+                            : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
+                        }`}
+                      >
+                        Menu
+                      </button>
+                    </div>
+                    <p className="font-mono text-[9px] text-zinc-400">
+                      Replays allowed · highest score counts · Next in {countdown} ({tomorrowChallenge.title})
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => startRound(mode)}
+                      className="w-full py-2.5 rounded-lg bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
+                    >
+                      Play Again
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -1193,7 +1300,7 @@ export const RemitGame = () => {
                         blocksRef.current = [];
                         setTimeLeftMs(roundDurationMs);
                       }}
-                      className={`py-2 rounded border border-b-[3px] font-mono text-[11px] font-bold uppercase active:translate-y-[1px] cursor-pointer ${
+                      className={`w-full py-2 rounded-lg border border-b-[3px] font-mono text-[11px] font-bold uppercase active:translate-y-[1px] cursor-pointer ${
                         isLight
                           ? 'bg-zinc-100 text-zinc-800 border-zinc-300 border-b-zinc-400 hover:bg-zinc-200'
                           : 'bg-zinc-800 text-zinc-300 border-zinc-700 border-b-zinc-950 hover:bg-zinc-700'
@@ -1202,7 +1309,7 @@ export const RemitGame = () => {
                       Menu
                     </button>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           )}
