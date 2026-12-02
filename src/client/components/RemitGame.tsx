@@ -635,7 +635,7 @@ export const RemitGame = () => {
   const hasDeadBuffer = status === 'playing' && buffer.length > 0 && !hasTargetMatch;
   const totalSeen = stats.score + stats.missed;
   const accuracyPct = totalSeen > 0 ? Math.round((stats.score / totalSeen) * 100) : 100;
-  const [ex1Prompt, ex1Ans, ex2Prompt, ex2Ans] = getModifierExamples(
+  const [ex1Prompt, , ex2Prompt] = getModifierExamples(
     mode,
     dailyChallenge.modifier,
     dailyChallenge.surpriseVariant
