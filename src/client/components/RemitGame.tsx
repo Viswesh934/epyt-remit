@@ -17,13 +17,16 @@ import { VirtualKeyboard } from './VirtualKeyboard';
 
 const getModifierExamples = (
   mode: GameMode,
-  modifier: DailyModifierId
+  modifier: DailyModifierId,
+  surpriseVariant?: string
 ): [string, string, string, string] => {
   if (mode === 'math') return ['7 + 5 →', '12', '← 8 × 3', '42'];
   if (mode === 'classic') return ['MUSIC →', 'MUSIC', '← TIMER', 'REMIT'];
   switch (modifier) {
-    case 'number_crunch':
-      return ['7 + 5 →', '12', '← 8 × 3', '42'];
+    case 'surprise':
+      if (surpriseVariant === 'color_stroop') return ['GREEN →', 'GREEN', '← GREEN', 'NEERG'];
+      if (surpriseVariant === 'pattern_codes') return ['K4M →', 'K4M', '← 7B2', '2B7'];
+      return ['K4M →', '•••', '← 7B2', '2B7'];
     case 'missing_pieces':
       return ['M_SIC →', 'MUSIC', '← T_MER', 'REMIT'];
     case 'false_friends':
@@ -34,9 +37,9 @@ const getModifierExamples = (
       return ['MUSIC →', 'MUSIC', '⇄ FLIPS', 'REMIT'];
     case 'overload':
       return ['CODE →', 'CODE', '← 6 × 7', '24'];
-    case 'brain_flip':
+    case 'sentence_flip':
     default:
-      return ['MUSIC →', 'MUSIC', '← TIMER', 'REMIT'];
+      return ['THINK →', 'THINK', '← FORWARD', 'DRAWROF'];
   }
 };
 
@@ -248,13 +251,16 @@ export const RemitGame = () => {
       if (activeCount >= MAX_ACTIVE_BLOCKS) return;
 
       const rng = rngRef.current;
-      let prompt = generatePrompt(currentMode, rng, currentScore, dailyChallenge);
-      for (let attempt = 0; attempt < 6; attempt++) {
-        const hasDuplicate = blocksRef.current.some(
-          (b) => !b.clearing && b.content === prompt.content
-        );
-        if (!hasDuplicate) break;
-        prompt = generatePrompt(currentMode, rng, currentScore, dailyChallenge);
+      const index = nextIndexRef.current;
+      let prompt = generatePrompt(currentMode, rng, currentScore, dailyChallenge, index);
+      if (dailyChallenge.modifier !== 'sentence_flip' || currentMode !== 'daily') {
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const hasDuplicate = blocksRef.current.some(
+            (b) => !b.clearing && b.content === prompt.content
+          );
+          if (!hasDuplicate) break;
+          prompt = generatePrompt(currentMode, rng, currentScore, dailyChallenge, index);
+        }
       }
 
       const lanes = [22, 36, 50, 64, 78];
@@ -268,7 +274,6 @@ export const RemitGame = () => {
       const baseSpeed = currentMode === 'math' ? 25 : 28;
       const speed = baseSpeed + pace * 28 + rng() * 4;
 
-      const index = nextIndexRef.current;
       nextIndexRef.current += 1;
 
       const newBlock: Block = {
@@ -284,6 +289,8 @@ export const RemitGame = () => {
         clearing: false,
         flipAtRatio: prompt.flipAtRatio,
         flipped: false,
+        maskAtRatio: prompt.maskAtRatio,
+        masked: false,
       };
 
       blocksRef.current = [...blocksRef.current, newBlock];
@@ -470,6 +477,20 @@ export const RemitGame = () => {
           continue;
         }
 
+        if (
+          block.maskAtRatio !== undefined &&
+          !block.masked &&
+          nextY >= arenaHeight * block.maskAtRatio
+        ) {
+          updated.push({
+            ...block,
+            y: nextY,
+            content: '•'.repeat(block.rawAnswer.length),
+            masked: true,
+          });
+          continue;
+        }
+
         updated.push({ ...block, y: nextY });
       }
 
@@ -616,7 +637,8 @@ export const RemitGame = () => {
   const accuracyPct = totalSeen > 0 ? Math.round((stats.score / totalSeen) * 100) : 100;
   const [ex1Prompt, ex1Ans, ex2Prompt, ex2Ans] = getModifierExamples(
     mode,
-    dailyChallenge.modifier
+    dailyChallenge.modifier,
+    dailyChallenge.surpriseVariant
   );
   const isFinalTenSec = status === 'playing' && timeLeftMs <= 10_000 && timeLeftMs > 0;
   let lowestBlockId: string | null = null;

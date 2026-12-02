@@ -34,8 +34,6 @@ export const Splash = () => {
     };
   }, []);
 
-  const topPlayer = initData?.topDaily[0] ?? null;
-
   return (
     <div
       className="h-full w-full flex flex-col items-center justify-center p-4 overflow-hidden select-none"
@@ -107,27 +105,21 @@ export const Splash = () => {
           ▶ Play Today’s Run
         </button>
 
-        {/* Challenge Pill + Personal Proof */}
-        <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-[11px]">
-          {topPlayer ? (
-            <span className="px-2.5 py-1 rounded-full bg-white border border-[#C9C3B6] text-[#12161A] font-bold shadow-2xs">
-              👑 u/{topPlayer.username} · {topPlayer.score} — beat it
+        {/* Clean Single-Line Streak & Personal Best */}
+        <div className="flex items-center justify-center gap-2 font-mono text-[11px]">
+          {initData && initData.dailyBest > 0 ? (
+            <span className="px-2.5 py-0.5 rounded-full bg-[#12161A] text-[#F2EEE6] text-[10px] font-bold">
+              Best {initData.dailyBest}
             </span>
           ) : (
-            <span className="px-2.5 py-1 rounded-full bg-white/80 border border-[#D6D0C4] text-[#4A5058] font-semibold">
-              {context.username ? `u/${context.username} · Be first on today’s board` : 'Be first on today’s board'}
-            </span>
-          )}
-
-          {initData && initData.dailyBest > 0 && (
-            <span className="px-2 py-1 rounded-full bg-[#12161A] text-[#F2EEE6] text-[10px] font-bold">
-              Best {initData.dailyBest}
+            <span className="text-[11px] font-semibold text-[#4A5058]">
+              {context.username ? `u/${context.username} · 60s Daily Arcade` : '60s Daily Arcade'}
             </span>
           )}
 
           {initData && initData.streak.currentStreak > 0 && (
-            <span className="px-2 py-1 rounded-full bg-[#FFF4E5] border border-[#F59E0B]/60 text-[#B45309] text-[10px] font-bold">
-              🔥 {initData.streak.currentStreak}d
+            <span className="px-2.5 py-0.5 rounded-full bg-[#FFF4E5] border border-[#F59E0B]/60 text-[#B45309] text-[10px] font-bold">
+              🔥 {initData.streak.currentStreak}d Streak
             </span>
           )}
         </div>

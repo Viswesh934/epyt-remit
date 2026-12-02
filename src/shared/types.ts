@@ -7,13 +7,15 @@ export type Direction = 'forward' | 'reverse';
 export type GameStatus = 'ready' | 'playing' | 'gameover';
 
 export type DailyModifierId =
-  | 'brain_flip'
-  | 'number_crunch'
+  | 'sentence_flip'
+  | 'surprise'
   | 'identity_crisis'
   | 'missing_pieces'
   | 'double_trouble'
   | 'false_friends'
   | 'overload';
+
+export type SurpriseVariant = 'memory_flash' | 'color_stroop' | 'pattern_codes';
 
 export type DailyThemeId =
   | 'space'
@@ -36,6 +38,7 @@ export type DailyChallenge = {
   seed: number;
   usesAlpha: boolean;
   usesDigits: boolean;
+  surpriseVariant?: SurpriseVariant | undefined;
 };
 
 export type Block = {
@@ -52,6 +55,8 @@ export type Block = {
   clearedAt?: number | undefined;
   flipAtRatio?: number | undefined;
   flipped?: boolean | undefined;
+  maskAtRatio?: number | undefined;
+  masked?: boolean | undefined;
 };
 
 export type RunStats = {

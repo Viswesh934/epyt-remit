@@ -1,8 +1,27 @@
 import { getUtcDateKey, hashSeed } from './prng';
-import type { DailyChallenge, DailyModifierId, DailyThemeId } from './types';
+import type { DailyChallenge, DailyModifierId, DailyThemeId, SurpriseVariant } from './types';
 
 const LAUNCH_EPOCH_UTC = Date.UTC(2026, 11, 1); // 2026-12-01 = REMIT #001
 const MS_PER_DAY = 86_400_000;
+
+export const SENTENCE_STREAMS: readonly (readonly string[])[] = [
+  ['THINK', 'FORWARD', 'TYPE', 'BACKWARD'],
+  ['NIGHT', 'OWLS', 'NEVER', 'SLEEP'],
+  ['STAY', 'CALM', 'KEEP', 'FOCUS'],
+  ['SMALL', 'STEPS', 'BUILD', 'HABITS'],
+  ['READ', 'EVERY', 'SIGN', 'TWICE'],
+  ['TIME', 'MOVES', 'ONLY', 'AHEAD'],
+  ['MIND', 'OVER', 'PURE', 'SPEED'],
+  ['CHASE', 'THE', 'DAILY', 'STREAK'],
+  ['STARS', 'ORBIT', 'IN', 'SPACE'],
+  ['FRESH', 'CODE', 'SHIPS', 'TODAY'],
+  ['QUIET', 'MINDS', 'THINK', 'CLEAR'],
+  ['WORDS', 'FLIP', 'MID', 'AIR'],
+  ['TYPE', 'WITH', 'STEADY', 'HANDS'],
+  ['LEARN', 'THE', 'RULE', 'FAST'],
+  ['TRUST', 'YOUR', 'OWN', 'PACE'],
+  ['BREAK', 'THE', 'HABIT', 'LOOP'],
+];
 
 export const THEMED_WORDS: Record<DailyThemeId, readonly string[]> = {
   space: [
@@ -186,19 +205,19 @@ const WEEKLY_ROTATION: Record<number, ModifierSpec> = {
     usesDigits: true,
   },
   1: {
-    modifier: 'brain_flip',
-    title: 'Brain Flip',
-    subtitle: 'Forward & reverse themed words',
-    icon: 'Aa',
+    modifier: 'sentence_flip',
+    title: 'Sentence Flip',
+    subtitle: 'Full sentences falling word by word',
+    icon: '¶',
     usesAlpha: true,
     usesDigits: false,
   },
   2: {
-    modifier: 'number_crunch',
-    title: 'Number Crunch',
-    subtitle: 'Forward & reverse arithmetic',
-    icon: '42',
-    usesAlpha: false,
+    modifier: 'surprise',
+    title: 'Surprise Day',
+    subtitle: 'Mystery non-math, non-word twist',
+    icon: '?',
+    usesAlpha: true,
     usesDigits: true,
   },
   3: {
@@ -245,13 +264,43 @@ export const WEEKLY_SCHEDULE: readonly {
   title: string;
   subtitle: string;
 }[] = [
-  { weekday: 1, short: 'M', label: 'MON', icon: 'Aa', title: 'Brain Flip', subtitle: 'Forward & reverse words' },
-  { weekday: 2, short: 'T', label: 'TUE', icon: '42', title: 'Number Crunch', subtitle: 'Forward & reverse math' },
+  { weekday: 1, short: 'M', label: 'MON', icon: '¶', title: 'Sentence Flip', subtitle: 'Continuous sentence stream' },
+  { weekday: 2, short: 'T', label: 'TUE', icon: '?', title: 'Surprise Day', subtitle: 'Memory, Stroop, or Codes' },
   { weekday: 3, short: 'W', label: 'WED', icon: '⇄', title: 'Identity Crisis', subtitle: 'Blocks flip direction mid-fall' },
   { weekday: 4, short: 'T', label: 'THU', icon: 'A_E', title: 'Missing Pieces', subtitle: 'Type full word for masked clues' },
   { weekday: 5, short: 'F', label: 'FRI', icon: 'A+2', title: 'Double Trouble', subtitle: 'Words & math mixed' },
   { weekday: 6, short: 'S', label: 'SAT', icon: '↔', title: 'False Friends', subtitle: 'Reversible word pairs' },
   { weekday: 0, short: 'S', label: 'SUN', icon: '∞', title: 'Overload', subtitle: 'All rules mixed' },
+];
+
+const SURPRISE_VARIANTS: readonly {
+  id: SurpriseVariant;
+  title: string;
+  subtitle: string;
+  usesAlpha: boolean;
+  usesDigits: boolean;
+}[] = [
+  {
+    id: 'memory_flash',
+    title: 'Memory Flash',
+    subtitle: 'Codes hide to ••• mid-fall',
+    usesAlpha: true,
+    usesDigits: true,
+  },
+  {
+    id: 'color_stroop',
+    title: 'Color Stroop',
+    subtitle: 'Ignore the color, type the word',
+    usesAlpha: true,
+    usesDigits: false,
+  },
+  {
+    id: 'pattern_codes',
+    title: 'Pattern Codes',
+    subtitle: 'Pure alphanumeric sequences',
+    usesAlpha: true,
+    usesDigits: true,
+  },
 ];
 
 const ROTATING_THEMES: readonly { id: DailyThemeId; label: string }[] = [
@@ -269,11 +318,16 @@ export const getDailyChallenge = (date: Date = new Date()): DailyChallenge => {
   const weekday = date.getUTCDay();
   const spec = WEEKLY_ROTATION[weekday] ?? WEEKLY_ROTATION[1]!;
 
+  const surprise =
+    spec.modifier === 'surprise'
+      ? SURPRISE_VARIANTS[Math.floor((dayNumber - 1) / 7) % SURPRISE_VARIANTS.length]
+      : undefined;
+
   const themeEntry =
     spec.modifier === 'false_friends'
       ? { id: 'reversible' as const, label: 'Reversible Pairs' }
-      : spec.modifier === 'number_crunch'
-        ? { id: 'space' as const, label: 'Arithmetic' }
+      : spec.modifier === 'surprise'
+        ? { id: 'space' as const, label: 'Mystery' }
         : ROTATING_THEMES[(dayNumber - 1) % ROTATING_THEMES.length]!;
 
   return {
@@ -281,13 +335,14 @@ export const getDailyChallenge = (date: Date = new Date()): DailyChallenge => {
     dateKey,
     dayLabel: DAY_LABELS[weekday] ?? 'MON',
     modifier: spec.modifier,
-    title: spec.title,
-    subtitle: spec.subtitle,
+    title: surprise ? surprise.title : spec.title,
+    subtitle: surprise ? surprise.subtitle : spec.subtitle,
     icon: spec.icon,
     theme: themeEntry.id,
     themeLabel: themeEntry.label,
     seed: hashSeed(`daily:${dateKey}:${spec.modifier}`),
-    usesAlpha: spec.usesAlpha,
-    usesDigits: spec.usesDigits,
+    usesAlpha: surprise ? surprise.usesAlpha : spec.usesAlpha,
+    usesDigits: surprise ? surprise.usesDigits : spec.usesDigits,
+    surpriseVariant: surprise?.id,
   };
 };

@@ -1,4 +1,4 @@
-import { THEMED_WORDS } from './daily';
+import { SENTENCE_STREAMS, THEMED_WORDS } from './daily';
 import type { DailyChallenge, Direction, GameMode } from './types';
 import { getWordsInLengthRange } from './words';
 
@@ -8,6 +8,7 @@ export type GeneratedPrompt = {
   answer: string;
   direction: Direction;
   flipAtRatio?: number | undefined;
+  maskAtRatio?: number | undefined;
 };
 
 export const reverseString = (value: string): string => {
@@ -138,11 +139,70 @@ const generateMathPrompt = (rng: () => number, score: number): GeneratedPrompt =
   };
 };
 
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const STROOP_WORDS = ['GREEN', 'RED', 'BLUE', 'GOLD', 'PINK', 'CYAN', 'LIME', 'ROSE'] as const;
+
+const generateCodePrompt = (
+  rng: () => number,
+  score: number,
+  maskAtRatio?: number
+): GeneratedPrompt => {
+  const len = score < 10 ? 3 : 4;
+  let code = '';
+  for (let i = 0; i < len; i++) {
+    code += CODE_CHARS[Math.floor(rng() * CODE_CHARS.length)] ?? 'K';
+  }
+  const direction: Direction = rng() < 0.5 ? 'forward' : 'reverse';
+  const answer = direction === 'forward' ? code : reverseString(code);
+  return {
+    content: code,
+    rawAnswer: code,
+    answer,
+    direction,
+    maskAtRatio,
+  };
+};
+
+const generateStroopPrompt = (rng: () => number): GeneratedPrompt => {
+  const word = STROOP_WORDS[Math.floor(rng() * STROOP_WORDS.length)] ?? 'GREEN';
+  const direction: Direction = rng() < 0.5 ? 'forward' : 'reverse';
+  const answer = direction === 'forward' ? word : reverseString(word);
+  return {
+    content: word,
+    rawAnswer: word,
+    answer,
+    direction,
+  };
+};
+
+const generateSentencePrompt = (
+  rng: () => number,
+  blockIndex: number,
+  dayNumber: number
+): GeneratedPrompt => {
+  const streamOffset = dayNumber % SENTENCE_STREAMS.length;
+  const flatWords: string[] = [];
+  for (let i = 0; i < SENTENCE_STREAMS.length; i++) {
+    const s = SENTENCE_STREAMS[(streamOffset + i) % SENTENCE_STREAMS.length] ?? [];
+    flatWords.push(...s);
+  }
+  const word = flatWords[blockIndex % flatWords.length] ?? 'REMIT';
+  const direction: Direction = rng() < 0.5 ? 'forward' : 'reverse';
+  const answer = direction === 'forward' ? word : reverseString(word);
+  return {
+    content: word,
+    rawAnswer: word,
+    answer,
+    direction,
+  };
+};
+
 export const generatePrompt = (
   mode: GameMode,
   rng: () => number,
   score: number = 0,
-  dailyChallenge?: DailyChallenge
+  dailyChallenge?: DailyChallenge,
+  blockIndex: number = 0
 ): GeneratedPrompt => {
   if (mode === 'classic') {
     return generateWordPrompt(pickClassicWord(rng, score), rng);
@@ -157,8 +217,16 @@ export const generatePrompt = (
   }
 
   switch (challenge.modifier) {
-    case 'number_crunch':
-      return generateMathPrompt(rng, score);
+    case 'sentence_flip':
+      return generateSentencePrompt(rng, blockIndex, challenge.dayNumber);
+    case 'surprise':
+      if (challenge.surpriseVariant === 'color_stroop') {
+        return generateStroopPrompt(rng);
+      }
+      if (challenge.surpriseVariant === 'pattern_codes') {
+        return generateCodePrompt(rng, score);
+      }
+      return generateCodePrompt(rng, score, 0.42);
     case 'identity_crisis': {
       const word = pickThemedWord(rng, score, challenge);
       const flipAtRatio = rng() < 0.7 ? 0.34 + rng() * 0.1 : undefined;
@@ -188,7 +256,6 @@ export const generatePrompt = (
       const flipAtRatio = roll > 0.72 ? 0.35 + rng() * 0.1 : undefined;
       return generateWordPrompt(word, rng, { flipAtRatio });
     }
-    case 'brain_flip':
     default:
       return generateWordPrompt(pickThemedWord(rng, score, challenge), rng);
   }
