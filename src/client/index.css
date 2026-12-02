@@ -108,3 +108,18 @@ body,
 .animate-score-pop {
   animation: score-pop 140ms ease-out;
 }
+
+@keyframes step-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-step-blink {
+  animation: step-blink 1s step-end infinite;
+}

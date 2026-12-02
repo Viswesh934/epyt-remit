@@ -34,6 +34,8 @@ export const Splash = () => {
     };
   }, []);
 
+  const streakCount = initData?.streak.currentStreak ?? 0;
+
   return (
     <div
       className="relative h-full w-full flex flex-col items-center justify-center p-4 overflow-hidden select-none"
@@ -82,9 +84,46 @@ export const Splash = () => {
           </p>
         </div>
 
-        {/* Mini Gameplay Hero */}
-        <div className="w-full rounded-xl bg-[#0A0E11] border-2 border-[#C9C3B6] px-4 py-3.5 relative overflow-hidden">
-          <div className="flex flex-col gap-2.5 font-mono text-xs font-black tracking-wider">
+        {/* Middle Action Row: Compact ▶ TYPE ▌ Keycap + Flame Streak */}
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
+            className="px-7 py-2.5 rounded-xl bg-[#0d8a5c] text-white border border-[#14b87c] border-t-[#34d399] border-b-[5px] border-b-[#07593b] font-mono text-base font-black uppercase tracking-[0.18em] hover:bg-[#0f9d69] active:translate-y-[3px] active:border-b-[2px] transition-all cursor-pointer shadow-md inline-flex items-center gap-2"
+          >
+            <span aria-hidden="true" className="text-sm">
+              ▶
+            </span>
+            <span>TYPE</span>
+            <span
+              aria-hidden="true"
+              className="inline-block w-2 h-4 bg-white/90 animate-step-blink"
+            />
+          </button>
+
+          {streakCount > 0 && (
+            <div
+              className="relative w-8 h-9 flex items-center justify-center shrink-0"
+              title={`${streakCount} day streak`}
+            >
+              <svg viewBox="0 0 24 28" className="w-8 h-9 drop-shadow-xs" aria-hidden="true">
+                <path
+                  d="M12 1.5C12 1.5 18.5 7.2 18.5 14.5C18.5 18.9 15.6 22.5 12 22.5C8.4 22.5 5.5 18.9 5.5 14.5C5.5 11.4 7.1 8.5 8.5 6.8C8.7 9.1 10.1 10.3 10.1 10.3C10.1 10.3 9.7 5.8 12 1.5Z"
+                  fill="#F59E0B"
+                  stroke="#B45309"
+                  strokeWidth="1.4"
+                />
+              </svg>
+              <span className="absolute pt-2 font-mono text-[11px] font-black text-[#12161A]">
+                {streakCount}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Mini Gameplay Hero Under Button */}
+        <div className="w-full rounded-xl bg-[#0A0E11] border-2 border-[#C9C3B6] px-4 py-3 relative overflow-hidden">
+          <div className="flex flex-col gap-2 font-mono text-xs font-black tracking-wider">
             <div className="self-start -rotate-2 px-3 py-1 rounded-sm border-2 border-b-4 bg-[#0B3B2E] border-[#0E9F6E] border-b-[#076B4A] text-[#A7F3D0] inline-flex items-center gap-1.5">
               <span>TIMER</span>
               <span className="px-1 rounded-xs bg-[#0E9F6E] text-[#052E21] text-[10px]">→</span>
@@ -99,37 +138,6 @@ export const Splash = () => {
             </div>
           </div>
         </div>
-
-        {/* Primary Keycap CTA */}
-        <button
-          type="button"
-          onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
-          className="w-full py-3 rounded-xl bg-[#0E9F6E] text-white border-2 border-[#12B881] border-b-[6px] border-b-[#086A49] font-mono text-sm font-black uppercase tracking-[0.16em] hover:bg-[#10B57D] active:translate-y-[3px] active:border-b-[3px] transition-all cursor-pointer shadow-md"
-        >
-          ▶ Play Today’s Run
-        </button>
-
-        {/* Minimal Flame Streak Badge */}
-        {initData && initData.streak.currentStreak > 0 && (
-          <div
-            className="inline-flex items-center justify-center"
-            title={`${initData.streak.currentStreak} day streak`}
-          >
-            <div className="relative w-8 h-9 flex items-center justify-center">
-              <svg viewBox="0 0 24 28" className="w-8 h-9 drop-shadow-xs" aria-hidden="true">
-                <path
-                  d="M12 1.5C12 1.5 18.5 7.2 18.5 14.5C18.5 18.9 15.6 22.5 12 22.5C8.4 22.5 5.5 18.9 5.5 14.5C5.5 11.4 7.1 8.5 8.5 6.8C8.7 9.1 10.1 10.3 10.1 10.3C10.1 10.3 9.7 5.8 12 1.5Z"
-                  fill="#F59E0B"
-                  stroke="#B45309"
-                  strokeWidth="1.4"
-                />
-              </svg>
-              <span className="absolute pt-2 font-mono text-[11px] font-black text-[#12161A]">
-                {initData.streak.currentStreak}
-              </span>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
