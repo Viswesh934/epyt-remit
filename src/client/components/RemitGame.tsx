@@ -181,7 +181,6 @@ export const RemitGame = () => {
   const [sharing, setSharing] = useState(false);
   const [shared, setShared] = useState(false);
   const [isNewBest, setIsNewBest] = useState(false);
-  const [previousBest, setPreviousBest] = useState(0);
   const [countdown, setCountdown] = useState(() => getNextDailyCountdown());
   const [overlay, setOverlay] = useState<'none' | 'help' | 'settings' | 'leaderboard'>('none');
 
@@ -198,6 +197,7 @@ export const RemitGame = () => {
   const runIdRef = useRef<string | null>(null);
   const clearedIndicesRef = useRef<number[]>([]);
   const lastTickSecRef = useRef<number>(60);
+  const previousBestRef = useRef(0);
   const statsRef = useRef<RunStats>({
     score: 0,
     forwardCleared: 0,
@@ -213,7 +213,6 @@ export const RemitGame = () => {
 
   useEffect(() => {
     if (status !== 'gameover') return;
-    setCountdown(getNextDailyCountdown());
     const id = window.setInterval(() => {
       setCountdown(getNextDailyCountdown());
     }, 1000);
@@ -314,7 +313,7 @@ export const RemitGame = () => {
       runIdRef.current = null;
       setShared(false);
       setIsNewBest(false);
-      setPreviousBest(bestScore[targetMode]);
+      previousBestRef.current = bestScore[targetMode];
 
       const initialStats: RunStats = {
         score: 0,
@@ -352,7 +351,7 @@ export const RemitGame = () => {
           // Ignore in offline preview
         });
     },
-    [dailyChallenge.seed, isRankedDuration, isTodayDaily, mirrorWorld, mode, roundDurationMs, spawnBlock]
+    [bestScore, dailyChallenge.seed, isRankedDuration, isTodayDaily, mirrorWorld, mode, roundDurationMs, spawnBlock]
   );
 
   useEffect(() => {
@@ -380,7 +379,8 @@ export const RemitGame = () => {
         soundEngine.playGameOver();
         blocksRef.current = [];
         setBlocks([]);
-        setIsNewBest(scoreRef.current > previousBest && scoreRef.current > 0);
+        setCountdown(getNextDailyCountdown());
+        setIsNewBest(scoreRef.current > previousBestRef.current && scoreRef.current > 0);
         setStatus('gameover');
         const activeRunId = runIdRef.current;
         runIdRef.current = null;
