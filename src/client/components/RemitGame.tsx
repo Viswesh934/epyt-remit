@@ -952,7 +952,10 @@ export const RemitGame = () => {
                   </p>
                 ) : null}
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
-                  {ex1Prompt} {ex1Ans} · {ex2Prompt} {ex2Ans} · 60s
+                  <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>{ex1Prompt}</span>{' '}
+                  {ex1Ans} ·{' '}
+                  <span className={mirrorWorld ? 'inline-block scale-x-[-1]' : ''}>{ex2Prompt}</span>{' '}
+                  {ex2Ans} · 60s
                 </p>
               </div>
             </div>
