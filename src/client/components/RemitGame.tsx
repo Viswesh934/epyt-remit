@@ -787,129 +787,125 @@ export const RemitGame = () => {
             );
           })}
 
-          {/* Welcoming Full-Height Home Screen */}
+          {/* Arcade Title Screen */}
           {status === 'ready' && overlay === 'none' && (
-            <div className="absolute inset-0 flex flex-col items-center justify-between py-6 px-5 text-center">
-              <div className="space-y-1.5 pointer-events-none">
-                <h1 className={`text-4xl sm:text-5xl ${isLight ? 'text-zinc-900' : 'text-zinc-100'}`}>
-                  <RemitWordmark />
-                </h1>
-                <p
-                  className={`font-mono text-[11px] uppercase tracking-[0.2em] ${
-                    isLight ? 'text-zinc-500' : 'text-zinc-400'
-                  }`}
-                >
-                  Think forward. Type backward.
-                </p>
-              </div>
-
+            <div
+              className={`absolute inset-0 flex flex-col items-center justify-between py-6 px-5 text-center overflow-hidden ${
+                isLight ? 'remit-stage-light' : 'remit-stage-dark'
+              }`}
+            >
+              {/* 3D Perspective Floor Grid */}
               <div
-                className={`w-full max-w-xs border px-4 py-3 space-y-1.5 ${
-                  isLight
-                    ? 'bg-white/90 border-zinc-300'
-                    : 'bg-[#121216]/90 border-zinc-800'
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-x-[-30%] bottom-[-28%] h-[65%] ${
+                  isLight ? 'remit-perspective-grid-light' : 'remit-perspective-grid'
                 }`}
-              >
+              />
+
+              {/* Top Daily / Mode Pill */}
+              <div className="relative z-10 flex items-center gap-2 px-3 py-1 rounded-full border text-[11px] font-mono uppercase tracking-wider backdrop-blur-xs bg-black/25 border-zinc-700/80 text-zinc-300">
                 {mode === 'daily' ? (
                   <>
-                    <div className="flex items-center justify-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
-                      <span className={isLight ? 'text-emerald-700' : 'text-emerald-400'}>
-                        #{String(dailyChallenge.dayNumber).padStart(3, '0')}
-                      </span>
-                      <span className={isLight ? 'text-zinc-900' : 'text-zinc-100'}>
-                        {dailyChallenge.title}
-                      </span>
-                      <span className="text-zinc-500">{dailyChallenge.icon}</span>
-                    </div>
-                    <p className="font-mono text-[11px] text-zinc-500">
-                      {dailyChallenge.subtitle}
-                      {dailyChallenge.modifier !== 'number_crunch'
-                        ? ` · ${dailyChallenge.themeLabel}`
-                        : ''}
-                    </p>
-                    {isTodayDaily && (bestScore.daily > 0 || streak.currentStreak > 0) && (
-                      <p
-                        className={`font-mono text-[10px] uppercase tracking-wider pt-0.5 ${
-                          isLight ? 'text-emerald-700' : 'text-emerald-400/90'
-                        }`}
-                      >
-                        Best: {bestScore.daily}
-                        {dailyRank ? ` · Rank #${dailyRank}` : ''}
-                        {streak.currentStreak > 0 ? ` · ${streak.currentStreak}d Streak` : ''}
-                      </p>
-                    )}
+                    <span className="text-emerald-400 font-bold">
+                      #{String(dailyChallenge.dayNumber).padStart(3, '0')}
+                    </span>
+                    <span className={isLight ? 'text-zinc-900 font-bold' : 'text-zinc-100 font-bold'}>
+                      {dailyChallenge.title}
+                    </span>
+                    <span className="text-zinc-400">· {dailyChallenge.subtitle}</span>
                   </>
                 ) : (
-                  <>
-                    <p
-                      className={`font-mono text-xs font-bold uppercase tracking-wider ${
-                        isLight ? 'text-zinc-900' : 'text-zinc-100'
-                      }`}
-                    >
-                      Free Play · {mode === 'classic' ? 'Classic Words' : 'Mental Math'}
-                    </p>
-                    <p className="font-mono text-[11px] text-zinc-500">
-                      {mode === 'classic'
-                        ? '3 to 7 letter words · scales with your pace'
-                        : 'Friendly even warm-up · scales to × and ÷'}
-                    </p>
-                    {bestScore[mode] > 0 && (
-                      <p
-                        className={`font-mono text-[10px] uppercase tracking-wider pt-0.5 ${
-                          isLight ? 'text-emerald-700' : 'text-emerald-400/90'
-                        }`}
-                      >
-                        Personal Best: {bestScore[mode]}
-                      </p>
-                    )}
-                  </>
+                  <span className={isLight ? 'text-zinc-900 font-bold' : 'text-zinc-200 font-bold'}>
+                    Free Play · {mode === 'classic' ? 'Classic Words' : 'Mental Math'}
+                  </span>
                 )}
               </div>
 
-              <button
-                type="button"
-                aria-label="Play"
-                onClick={() => startRound(mode)}
-                className={`group relative w-32 h-20 rounded-xl border border-b-[6px] p-1.5 pb-2 active:translate-y-[3px] active:border-b-[3px] transition-all cursor-pointer shadow-lg ${
-                  isLight
-                    ? 'bg-zinc-200 border-zinc-300 border-b-zinc-400 hover:border-emerald-500 shadow-zinc-400/40'
-                    : 'bg-zinc-700 border-zinc-500/80 border-b-zinc-600 hover:border-emerald-400/70 shadow-black/70'
-                }`}
-              >
-                <div
-                  className={`w-full h-full rounded-lg border flex items-center justify-center ${
+              {/* Centerpiece Emblem + Bold Title */}
+              <div className="relative z-10 flex flex-col items-center space-y-4">
+                {/* Floating Dual-Polarity Arcade Emblem */}
+                <div className="animate-remit-float flex items-center gap-2.5 font-mono text-xs sm:text-sm font-black tracking-widest pointer-events-none">
+                  <div
+                    className={`px-3 py-1.5 rounded-sm border-2 border-b-4 shadow-md ${
+                      isLight
+                        ? 'bg-emerald-100 border-emerald-600 border-b-emerald-700 text-emerald-950'
+                        : 'bg-emerald-950 border-emerald-400 border-b-emerald-800 text-emerald-200'
+                    }`}
+                  >
+                    TIMER →
+                  </div>
+                  <span className="text-zinc-500 text-base">⇄</span>
+                  <div
+                    className={`px-3 py-1.5 rounded-sm border-2 border-b-4 shadow-md ${
+                      isLight
+                        ? 'bg-rose-100 border-rose-600 border-b-rose-700 text-rose-950'
+                        : 'bg-rose-950 border-rose-400 border-b-rose-800 text-rose-200'
+                    }`}
+                  >
+                    ← REMIT
+                  </div>
+                </div>
+
+                <div className="space-y-1 pointer-events-none">
+                  <h1
+                    className={`text-5xl sm:text-6xl font-black drop-shadow-[0_4px_0_rgba(0,0,0,0.65)] ${
+                      isLight ? 'text-zinc-900' : 'text-zinc-50'
+                    }`}
+                  >
+                    <RemitWordmark />
+                  </h1>
+                  <p
+                    className={`font-mono text-xs uppercase tracking-[0.26em] font-bold ${
+                      isLight ? 'text-zinc-600' : 'text-zinc-400'
+                    }`}
+                  >
+                    Think forward. Type backward.
+                  </p>
+                </div>
+
+                {/* Chunky Mechanical PLAY Keycap */}
+                <button
+                  type="button"
+                  aria-label="Play"
+                  onClick={() => startRound(mode)}
+                  className={`group relative mt-1 px-9 py-3.5 rounded-xl border-2 border-b-[7px] active:translate-y-[4px] active:border-b-[3px] transition-all cursor-pointer shadow-xl ${
                     isLight
-                      ? 'bg-white border-zinc-300 text-emerald-600 group-hover:text-emerald-500'
-                      : 'bg-zinc-800 border-zinc-500/50 text-emerald-400 group-hover:text-emerald-300'
+                      ? 'bg-zinc-200 border-zinc-400 border-b-zinc-500 hover:bg-white shadow-zinc-400/50'
+                      : 'bg-zinc-300 border-zinc-100 border-b-zinc-500 hover:bg-white shadow-black/80'
                   }`}
                 >
-                  <PlayIcon />
-                </div>
-              </button>
+                  <span className="inline-flex items-center gap-2.5 font-mono text-lg font-black uppercase tracking-[0.2em] text-zinc-950">
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5" aria-hidden="true">
+                      <path d="M8 5.14v14l11-7-11-7Z" />
+                    </svg>
+                    PLAY
+                  </span>
+                </button>
+              </div>
 
-              <div className="space-y-2 pointer-events-none">
-                <div className="flex items-center justify-center gap-3 font-mono text-xs">
-                  <div
-                    className={`px-2.5 py-1 rounded-sm border font-bold ${
-                      isLight
-                        ? 'bg-emerald-100 border-emerald-500 text-emerald-900'
-                        : 'bg-emerald-950/80 border-emerald-500/60 text-emerald-200'
+              {/* Bottom Stats / Rule Strip */}
+              <div className="relative z-10 space-y-1.5 pointer-events-none">
+                {mode === 'daily' && isTodayDaily && (bestScore.daily > 0 || streak.currentStreak > 0) ? (
+                  <p
+                    className={`font-mono text-[11px] font-bold uppercase tracking-wider ${
+                      isLight ? 'text-emerald-700' : 'text-emerald-400'
                     }`}
                   >
-                    {ex1Prompt} <span className="opacity-75 font-normal">{ex1Ans}</span>
-                  </div>
-                  <div
-                    className={`px-2.5 py-1 rounded-sm border font-bold ${
-                      isLight
-                        ? 'bg-rose-100 border-rose-500 text-rose-900'
-                        : 'bg-rose-950/80 border-rose-500/60 text-rose-200'
+                    Best: {bestScore.daily}
+                    {dailyRank ? ` · Rank #${dailyRank}` : ''}
+                    {streak.currentStreak > 0 ? ` · ${streak.currentStreak}d Streak` : ''}
+                  </p>
+                ) : mode !== 'daily' && bestScore[mode] > 0 ? (
+                  <p
+                    className={`font-mono text-[11px] font-bold uppercase tracking-wider ${
+                      isLight ? 'text-emerald-700' : 'text-emerald-400'
                     }`}
                   >
-                    {ex2Prompt} <span className="opacity-75 font-normal">{ex2Ans}</span>
-                  </div>
-                </div>
-                <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
-                  60 seconds · auto-submit · zero penalties
+                    Personal Best: {bestScore[mode]}
+                  </p>
+                ) : null}
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+                  {ex1Prompt} {ex1Ans} · {ex2Prompt} {ex2Ans} · 60s
                 </p>
               </div>
             </div>

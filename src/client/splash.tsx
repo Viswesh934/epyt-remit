@@ -29,29 +29,35 @@ export const Splash = () => {
   const topEntries = initData?.topDaily ?? [];
 
   return (
-    <div className="h-screen w-full remit-well-bg text-zinc-100 flex flex-col items-center justify-center p-4 select-none">
-      <div className="w-full max-w-xs border-2 border-zinc-700 bg-[#121216] p-4 text-center space-y-3">
+    <div className="relative h-full w-full remit-stage-dark text-zinc-100 flex flex-col items-center justify-center p-4 overflow-hidden select-none">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-[-30%] bottom-[-32%] h-[65%] remit-perspective-grid"
+      />
+
+      <div className="relative z-10 w-full max-w-xs text-center space-y-3.5">
+        <div className="animate-remit-float inline-flex items-center gap-2 font-mono text-[11px] font-black tracking-wider">
+          <span className="px-2.5 py-1 rounded-sm border-2 border-b-4 bg-emerald-950 border-emerald-400 border-b-emerald-800 text-emerald-200">
+            TIMER →
+          </span>
+          <span className="text-zinc-500">⇄</span>
+          <span className="px-2.5 py-1 rounded-sm border-2 border-b-4 bg-rose-950 border-rose-400 border-b-rose-800 text-rose-200">
+            ← REMIT
+          </span>
+        </div>
+
         <div>
-          <h1 className="font-mono text-2xl font-black tracking-[0.25em] text-zinc-100">
+          <h1 className="font-mono text-4xl font-black tracking-[0.25em] text-zinc-50 drop-shadow-[0_3px_0_rgba(0,0,0,0.7)]">
             R<span className="inline-block scale-x-[-1] text-rose-400">E</span>MIT
           </h1>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-emerald-400 mt-0.5">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-emerald-400 mt-1 font-bold">
             #{String(daily.dayNumber).padStart(3, '0')} · {daily.title}
           </p>
           <p className="font-mono text-[10px] text-zinc-400 mt-0.5">{daily.subtitle}</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-xs font-mono pointer-events-none">
-          <div className="p-1.5 border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 font-bold rounded-sm">
-            {!daily.usesAlpha ? '7 + 5 →' : 'MUSIC →'}
-          </div>
-          <div className="p-1.5 border border-rose-500/40 bg-rose-950/40 text-rose-200 font-bold rounded-sm">
-            {!daily.usesAlpha ? '← 8 × 3' : '← TIMER'}
-          </div>
-        </div>
-
         {topEntries.length > 0 && (
-          <div className="bg-[#09090b] border border-zinc-800 p-2 space-y-1 text-[10px] font-mono text-left">
+          <div className="bg-[#09090b]/85 border border-zinc-800 p-2 space-y-1 text-[10px] font-mono text-left">
             <div className="text-zinc-500 uppercase tracking-wider text-[9px]">Today’s Top 3</div>
             {topEntries.map((entry) => (
               <div key={entry.username} className="flex items-center justify-between text-zinc-300">
@@ -64,6 +70,14 @@ export const Splash = () => {
           </div>
         )}
 
+        <button
+          type="button"
+          onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
+          className="w-full py-2.5 rounded-xl bg-zinc-200 text-zinc-950 border-2 border-zinc-100 border-b-[6px] border-b-zinc-500 font-mono text-sm font-black uppercase tracking-[0.18em] hover:bg-white active:translate-y-[3px] active:border-b-[3px] transition-all cursor-pointer shadow-lg shadow-black/70"
+        >
+          ▶ Play Daily #{String(daily.dayNumber).padStart(3, '0')}
+        </button>
+
         <p className="font-mono text-[10px] text-zinc-400">
           {initData && initData.dailyBest > 0
             ? `Your Best: ${initData.dailyBest}${initData.dailyRank ? ` (#${initData.dailyRank})` : ''} · Streak: ${initData.streak.currentStreak}d`
@@ -71,14 +85,6 @@ export const Splash = () => {
               ? `u/${context.username} · 60s Daily Arcade`
               : '60-SECOND DAILY ARCADE'}
         </p>
-
-        <button
-          type="button"
-          onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
-          className="w-full py-2.5 bg-emerald-500 text-zinc-950 border border-emerald-400 border-b-4 border-b-emerald-800 font-mono text-sm font-black uppercase tracking-wider hover:bg-emerald-400 active:translate-y-[2px] active:border-b-2 cursor-pointer"
-        >
-          Play Daily #{String(daily.dayNumber).padStart(3, '0')}
-        </button>
       </div>
     </div>
   );
