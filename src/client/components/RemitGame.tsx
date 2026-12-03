@@ -84,16 +84,6 @@ const SettingsIcon = () => (
   </svg>
 );
 
-const HelpIcon = () => (
-  <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
-    <path
-      fillRule="evenodd"
-      d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM8.94 6.94a.75.75 0 1 1-1.061-1.061 3 3 0 1 1 2.871 5.026v.345a.75.75 0 0 1-1.5 0v-.5c0-.72.57-1.172 1.081-1.287A1.5 1.5 0 1 0 8.94 6.94ZM10 15a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
-
 const ClockIcon = () => (
   <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-zinc-400" aria-hidden="true">
     <path
@@ -212,7 +202,8 @@ export const RemitGame = () => {
   const [laserActive, setLaserActive] = useState(false);
   const [laserPreset, setLaserPreset] = useState(0);
   const [titleBlocksZapped, setTitleBlocksZapped] = useState(false);
-  const [overlay, setOverlay] = useState<'none' | 'help' | 'settings' | 'leaderboard'>('none');
+  const [overlay, setOverlay] = useState<'none' | 'settings' | 'leaderboard'>('none');
+  const [settingsTab, setSettingsTab] = useState<'settings' | 'rules'>('settings');
 
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const blocksRef = useRef<Block[]>([]);
@@ -819,9 +810,12 @@ return (
             </button>
             <button
               type="button"
-              onClick={() => setOverlay(overlay === 'settings' ? 'none' : 'settings')}
-              title="Settings"
-              aria-label="Settings"
+              onClick={() => {
+                setSettingsTab('settings');
+                setOverlay(overlay === 'settings' ? 'none' : 'settings');
+              }}
+              title="Settings & Rules"
+              aria-label="Settings and Rules"
               className={`w-8 h-8 flex items-center justify-center rounded border border-b-2 active:translate-y-[1px] cursor-pointer ${
                 isLight
                   ? 'bg-white border-zinc-300 border-b-zinc-400 text-zinc-700 hover:bg-zinc-50'
@@ -829,19 +823,6 @@ return (
               }`}
             >
               <SettingsIcon />
-            </button>
-            <button
-              type="button"
-              onClick={() => setOverlay(overlay === 'help' ? 'none' : 'help')}
-              title="How to play"
-              aria-label="How to play"
-              className={`w-8 h-8 flex items-center justify-center rounded border border-b-2 active:translate-y-[1px] cursor-pointer ${
-                isLight
-                  ? 'bg-white border-zinc-300 border-b-zinc-400 text-zinc-700 hover:bg-zinc-50'
-                  : 'bg-zinc-800 border-zinc-700 border-b-zinc-950 text-zinc-300 hover:bg-zinc-700'
-              }`}
-            >
-              <HelpIcon />
             </button>
           </div>
         </header>
@@ -867,7 +848,11 @@ return (
                 {formatTime(timeLeftMs)}
               </span>
             </div>
-            <div className={`text-[11px] font-mono ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
+            <div
+              className={`hidden sm:block text-[11px] font-mono ${
+                isLight ? 'text-zinc-600' : 'text-zinc-400'
+              }`}
+            >
               {mirrorWorld
                 ? 'MIRROR WORLD'
                 : mode === 'daily'
@@ -1460,103 +1445,20 @@ return (
             />
           )}
 
-          {/* Help Overlay */}
-          {overlay === 'help' && (
-            <div
-              onClick={() => setOverlay('none')}
-              className={`absolute inset-0 flex items-center justify-center p-3 ${
-                isLight ? 'bg-zinc-200/90' : 'bg-[#09090b]/92'
-              }`}
-            >
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className={`w-full max-w-xs max-h-full overflow-y-auto border-2 p-4 space-y-2.5 text-xs font-mono ${
-                  isLight ? 'border-zinc-300 bg-white' : 'border-zinc-700 bg-[#121216]'
-                }`}
-              >
-                <div
-                  className={`flex items-center justify-between border-b pb-2 ${
-                    isLight ? 'border-zinc-200' : 'border-zinc-800'
-                  }`}
-                >
-                  <h2 className="font-bold text-sm uppercase tracking-wider">Rules</h2>
-                  <button
-                    type="button"
-                    aria-label="Close rules"
-                    onClick={() => setOverlay('none')}
-                    className={`w-7 h-7 flex items-center justify-center rounded border cursor-pointer ${
-                      isLight
-                        ? 'bg-zinc-100 border-zinc-300 text-zinc-700 hover:bg-zinc-200'
-                        : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700'
-                    }`}
-                  >
-                    <CloseIcon />
-                  </button>
-                </div>
-                <ul
-                  className={`space-y-1 leading-snug text-[11px] ${
-                    isLight ? 'text-zinc-700' : 'text-zinc-300'
-                  }`}
-                >
-                  <li>
-                    <span className={`font-bold ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>
-                      GREEN (→)
-                    </span>{' '}
-                    Type forward ·{' '}
-                    <span className={`font-bold ${isLight ? 'text-rose-600' : 'text-rose-400'}`}>
-                      RED (←)
-                    </span>{' '}
-                    Type backward
-                  </li>
-                  <li>Matches clear automatically. Missed blocks have zero penalty.</li>
-                </ul>
-                <div
-                  className={`border-t pt-2 space-y-1 ${
-                    isLight ? 'border-zinc-200' : 'border-zinc-800'
-                  }`}
-                >
-                  <p className="text-[10px] uppercase tracking-wider text-zinc-500">
-                    Weekly Daily Modes
-                  </p>
-                  <div className="grid grid-cols-1 gap-0.5 text-[11px]">
-                    {WEEKLY_SCHEDULE.map((item) => (
-                      <div
-                        key={item.label}
-                        className={`flex items-center justify-between px-1.5 py-0.5 rounded ${
-                          item.label === dailyChallenge.dayLabel
-                            ? isLight
-                              ? 'bg-emerald-100 text-emerald-900'
-                              : 'bg-emerald-950/60 text-emerald-300'
-                            : isLight
-                              ? 'text-zinc-600'
-                              : 'text-zinc-400'
-                        }`}
-                      >
-                        <span>
-                          <span className="inline-block w-8 text-zinc-500">{item.label}</span>
-                          <span className="font-bold">{item.title}</span>
-                        </span>
-                        <span className="text-[10px] text-zinc-500">{item.icon}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Settings Overlay */}
+          {/* Settings & Rules Overlay */}
           {overlay === 'settings' && (
             <div
               onClick={() => setOverlay('none')}
-              className={`absolute inset-0 flex items-center justify-center p-4 ${
-                isLight ? 'bg-zinc-200/90' : 'bg-[#09090b]/92'
+              className={`absolute inset-0 flex items-center justify-center p-3 ${
+                isLight ? 'bg-zinc-200/95' : 'bg-[#09090b]/96'
               }`}
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className={`w-full max-w-xs border-2 p-5 space-y-4 text-xs font-mono ${
-                  isLight ? 'border-zinc-300 bg-white' : 'border-zinc-700 bg-[#121216]'
+                className={`w-full max-w-xs max-h-full overflow-y-auto rounded-xl border-2 border-b-[6px] p-4 space-y-3 text-xs font-mono ${
+                  isLight
+                    ? 'border-zinc-300 border-b-zinc-400 bg-white'
+                    : 'border-zinc-700 border-b-zinc-900 bg-[#121216]'
                 }`}
               >
                 <div
@@ -1564,7 +1466,42 @@ return (
                     isLight ? 'border-zinc-200' : 'border-zinc-800'
                   }`}
                 >
-                  <h2 className="font-bold text-sm uppercase tracking-wider">Settings</h2>
+                  <div
+                    className={`grid grid-cols-2 gap-1 p-0.5 rounded border ${
+                      isLight ? 'bg-zinc-100 border-zinc-300' : 'bg-[#09090b] border-zinc-800'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSettingsTab('settings')}
+                      className={`px-2.5 py-1 rounded-xs uppercase text-[10px] font-bold cursor-pointer ${
+                        settingsTab === 'settings'
+                          ? isLight
+                            ? 'bg-white text-zinc-900 border border-zinc-300'
+                            : 'bg-zinc-800 text-zinc-100 border border-zinc-600'
+                          : isLight
+                            ? 'text-zinc-600 border border-transparent'
+                            : 'text-zinc-400 border border-transparent'
+                      }`}
+                    >
+                      Settings
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsTab('rules')}
+                      className={`px-2.5 py-1 rounded-xs uppercase text-[10px] font-bold cursor-pointer ${
+                        settingsTab === 'rules'
+                          ? isLight
+                            ? 'bg-white text-zinc-900 border border-zinc-300'
+                            : 'bg-zinc-800 text-zinc-100 border border-zinc-600'
+                          : isLight
+                            ? 'text-zinc-600 border border-transparent'
+                            : 'text-zinc-400 border border-transparent'
+                      }`}
+                    >
+                      Rules
+                    </button>
+                  </div>
                   <button
                     type="button"
                     aria-label="Close settings"
@@ -1579,7 +1516,59 @@ return (
                   </button>
                 </div>
 
-                <div className="space-y-3">
+                {settingsTab === 'rules' ? (
+                  <div className="space-y-2.5">
+                    <ul
+                      className={`space-y-1 leading-snug text-[11px] ${
+                        isLight ? 'text-zinc-700' : 'text-zinc-300'
+                      }`}
+                    >
+                      <li>
+                        <span className={`font-bold ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>
+                          GREEN (→)
+                        </span>{' '}
+                        Type forward ·{' '}
+                        <span className={`font-bold ${isLight ? 'text-rose-600' : 'text-rose-400'}`}>
+                          RED (←)
+                        </span>{' '}
+                        Type backward
+                      </li>
+                      <li>Matches clear automatically. Missed blocks have zero penalty.</li>
+                    </ul>
+                    <div
+                      className={`border-t pt-2 space-y-1 ${
+                        isLight ? 'border-zinc-200' : 'border-zinc-800'
+                      }`}
+                    >
+                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">
+                        Weekly Daily Modes
+                      </p>
+                      <div className="grid grid-cols-1 gap-0.5 text-[11px]">
+                        {WEEKLY_SCHEDULE.map((item) => (
+                          <div
+                            key={item.label}
+                            className={`flex items-center justify-between px-1.5 py-0.5 rounded ${
+                              item.label === dailyChallenge.dayLabel
+                                ? isLight
+                                  ? 'bg-emerald-100 text-emerald-900'
+                                  : 'bg-emerald-950/60 text-emerald-300'
+                                : isLight
+                                  ? 'text-zinc-600'
+                                  : 'text-zinc-400'
+                            }`}
+                          >
+                            <span>
+                              <span className="inline-block w-8 text-zinc-500">{item.label}</span>
+                              <span className="font-bold">{item.title}</span>
+                            </span>
+                            <span className="text-[10px] text-zinc-500">{item.icon}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-zinc-500 uppercase">Theme</span>
                     <button
@@ -1718,6 +1707,7 @@ return (
                     </div>
                   </div>
                 </div>
+                )}
               </div>
             </div>
           )}
