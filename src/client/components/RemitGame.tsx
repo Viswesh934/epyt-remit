@@ -856,7 +856,7 @@ return (
               {mirrorWorld
                 ? 'MIRROR WORLD'
                 : mode === 'daily'
-                  ? `${dailyChallenge.dayLabel} · ${dailyChallenge.title}`
+                  ? dailyChallenge.title
                   : `BEST ${bestScore[mode]}`}
             </div>
             <div className={`flex items-center gap-2 ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
